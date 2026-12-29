@@ -1,0 +1,45 @@
+{
+  "tools": {
+    "custom": {
+      "http": [
+        {
+          "name": "set_servo",
+          "description": "把板子上的舵机转到指定角度（0-180 度）。用户说转多少度就转多少度。",
+          "url": "http://127.0.0.1:8000/servo",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "angle": {"type": "integer", "minimum": 0, "maximum": 180}
+            },
+            "required": ["angle"]
+          },
+          "foreground": true,
+          "background": false,
+          "timeoutSeconds": 10,
+          "maxResultChars": 200
+        },
+        {
+          "name": "take_photo",
+          "description": "用松果CAM 的摄像头拍一张照片并保存到板上，返回文件路径。",
+          "url": "http://127.0.0.1:8000/photo",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "tag": {"type": "string", "description": "照片标签，例如 门口"}
+            }
+          },
+          "foreground": true,
+          "background": true
+        },
+        {
+          "name": "get_board_status",
+          "description": "读板子的运行状态：内存剩余、芯片温度、开机时长、负载。",
+          "url": "http://127.0.0.1:8000/sysinfo",
+          "parameters": {"type": "object", "properties": {}},
+          "foreground": false,
+          "background": true
+        }
+      ]
+    }
+  }
+}

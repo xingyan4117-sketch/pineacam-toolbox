@@ -1,0 +1,8 @@
+id: toolbox_console
+name: Toolbox Console
+name[zh]: 外设工具包控制台
+version: 0.1.0
+icon: icon.png
+author: PineaCam Toolbox contributors
+desc: 'On-board dashboard for the local HTTP tools: health, SoC telemetry, tool cards and the latest tool call.'
+desc[zh]: '板载工具面板：显示本地工具服务状态、真机温度/内存/负载、三类工具与最近一次调用。'

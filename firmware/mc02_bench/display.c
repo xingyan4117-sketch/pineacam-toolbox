@@ -114,6 +114,20 @@ static void label(unsigned row, unsigned at, const char *text) {
     while (*text && at < COLS) lines[row][at++] = *text++;
 }
 
+// Never let a large edge count overwrite a label or the other field.
+static void compact(unsigned row, unsigned end, uint32_t value) {
+    if (value > 999999) label(row, end-6, "++++++");
+    else number(row, end, value);
+}
+
+static void pad_row(unsigned row, unsigned pin, uint32_t idr, uint32_t falls, uint32_t rises) {
+    label(row, 0, "PE  : F      R");
+    lines[row][2] = '0' + pin;
+    lines[row][3] = (idr & (1u << pin)) ? 'H' : 'L';
+    compact(row, 13, falls);
+    compact(row, 20, rises);
+}
+
 static void snapshot(uint32_t now) {
     for (unsigned i=0; i<ROWS; ++i) memset(lines[i], ' ', COLS);
     uint32_t errors = agv_rx_crc_err + agv_rx_format_err + agv_rx_overrun + agv_tx_timeout;
@@ -130,14 +144,17 @@ static void snapshot(uint32_t now) {
         status_bg = errors ? 0xb120 : 0x32c4;
         label(8, 0, "SEQ --- STATUS  --");
     }
-    label(0, 4, "AGV BENCH V2");
+    label(0, 4, "AGV BENCH V3");
     label(1, (COLS - strlen(state))/2, state);
     label(2, 0, "RX BYTES"); number(2, COLS, agv_rx_bytes);
-    label(3, 0, "VALID");    number(3, COLS, agv_rx_frames_valid);
-    label(4, 0, "ACCEPT");   number(4, COLS, agv_rx_accepted);
-    label(5, 0, "REJECT");   number(5, COLS, agv_rx_rejected);
-    label(6, 0, "ERRORS");   number(6, COLS, errors);
-    label(7, 0, "ACK TX");   number(7, COLS, agv_ack_tx);
+    label(3, 0, "ACK TX"); number(3, COLS, agv_ack_tx);
+    label(4, 0, "OK        ACC");
+    compact(4, 9, agv_rx_frames_valid); compact(4, COLS, agv_rx_accepted);
+    label(5, 0, "RJ        ERR");
+    compact(5, 9, agv_rx_rejected); compact(5, COLS, errors);
+    uint32_t idr = GPIOE->IDR;
+    pad_row(6, 2, idr, agv_pe2_falls, agv_pe2_rises);
+    pad_row(7, 3, idr, agv_pe3_falls, agv_pe3_rises);
     label(9, 1, "UART10  UP       S"); number(9, 18, now/1000);
 }
 

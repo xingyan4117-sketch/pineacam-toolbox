@@ -1,0 +1,27 @@
+Status       : OK
+FriendlyName : USB 串行设备 (COM18)
+InstanceId   : USB\VID_FAED&PID_4870&MI_02\9&AE79B68&0&0002
+
+Status       : OK
+FriendlyName : USB 输入设备
+InstanceId   : USB\VID_FAED&PID_4870&MI_01\9&AE79B68&0&0001
+
+Status       : OK
+FriendlyName : Horco CMSIS-DAP v2
+InstanceId   : USB\VID_FAED&PID_4870&MI_00\9&AE79B68&0&0000
+
+Status       : OK
+FriendlyName : USB Composite Device
+InstanceId   : USB\VID_FAED&PID_4870\507211265640
+
+Pinging 192.168.137.35 with 32 bytes of data:
+Reply from 192.168.137.35: bytes=32 time=1ms TTL=64
+
+Ping statistics for 192.168.137.35:
+    Packets: Sent = 1, Received = 1, Lost = 0 (0% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 1ms, Maximum = 1ms, Average = 1ms
+
+DEVPKEY_Device_LastArrivalDate 2026-12-30 21:29:48 local
+pinecam.local unresolved
+maixcam2-943c.local [192.168.137.35] 32 bytes time=1ms TTL=64

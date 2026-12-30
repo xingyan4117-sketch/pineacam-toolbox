@@ -1,3 +1,58 @@
+# 第 8 阶段 · 2026-12-30 · v3 实机（UTC+8）
+
+**未通过。** 本阶段仅一次 stop。发送窗口内 MCU 连 PE2 起始沿都未观测到，没有证据支持修改波特率、协议或 ACK 判定。反向也未收到心跳。当前阻塞是两端信号的实际可达性，故障点未定。
+
+## 从枚举到运行
+
+- [PnP](evidence/v3/stage8/pnp.txt)：21:29:48 Horco FAED:4870，507211265640、CMSIS-DAP v2、COM18。热点邻居 .35 为静态项；maixcam2-943c.local 解析到 192.168.137.35，沿用 .39 主机密钥严格校验，[SSH](evidence/v3/stage8/entry.txt) 确认 wlan0、PID 3766/fd/4、115200 8N1。入口 RX 1、brk 1 不计入结果。
+- [Keil 全量重建](evidence/v3/stage8/rebuild.txt)与第 7 阶段比对，四份台架源同时核对工作树。首次 1 MHz 备份超出主机 40 s 限时，改 4 MHz [重读](evidence/v3/stage8/before.txt)，整片与 v2 一致。OpenOCD `interface/cmsis-dap.cfg` 指定上述序列、SWD、`target/stm32h7x.cfg`，检查 0x10016483、1024 KiB 后[写入校验运行](evidence/v3/stage8/flash.txt)。独立[回读](evidence/v3/stage8/readback.txt)与[逐字节比较](evidence/v3/stage8/compare.txt)：13312 B 一致、首扇区尾 FF、其余未变。未改保护位。固件与整片备份仅本地保留。
+- [静置一](evidence/v3/stage8/idle.txt) → [静置二](evidence/v3/stage8/quiet.txt)：RCC CR=c025，CFGR、D1/2/3CFGR、D2CCIP2R=0，HSI /1 → PCLK2 → USART10 标称 64 MHz；PRESC=0，BRR=556，约 115108 bit/s（−0.08%，非仪测）。CR1/2/3=2d/0/1，ISR=6000d0；仅在空闲确认 RXNE=0 后读 RDR=0，发送中不读。GPIOE MODER/PUPDR/AFRL/IDR=7fffffaf/10/b400/800c，PE2 AF4 上拉、PE3 AF11；EXTICR1=4400，RTSR/FTSR=c/c。仅双高桶增长，LCD 更新 61→81，无故障。
+
+## 两个方向
+
+1. [停服](evidence/v3/stage8/paused.txt)后用 capture_uart4.py 独占[只读 12 秒](evidence/v3/stage8/heartbeat.txt)，覆盖 reset run。MCU heartbeat_tx=5，PE3 F/R=256/256，最后沿 2551 ms，符合 80 B 预期；PineCAM 0 B，RX/brk=1/1 不变。PE3 本地采样不能证明 P15 有波形。
+2. 后续[独占检查拦截](evidence/v3/stage8/loop.txt)了 [launcher PID 2875](evidence/v3/stage8/owner.txt)。[启动日志及控制器回环](evidence/v3/stage8/internal.txt)显示 21:39:53 新启动，原因未知。再次停服，TIOCM_LOOP 和 MCR 均回读，MCR 0x0b→0x1b→0x0b，内部 55aa00ff 原样返回，TX/RX +4/+4；退出时 RX 和 brk 各另增 1，可能与切回外部输入有关，不能据此认定持续低电平。已恢复 termios，以退出后的值为新基线。
+3. [唯一 HTTP stop 与内核计数](evidence/v3/stage8/stop1.txt)：21:40:59，临时本机 HTTP 服务，空闲→仅 PID 3400/fd/6→释放。posix-termios、uart_id=4、seq=0，发 A55A0100010000000000000006006F425A，transport_ok=true；TX/RX/brk 4/6/2→21/6/2，rx_raw 为空，peer_ack、peer_received 均 null。延迟复查仍无 ACK。
+4. [发送前](evidence/v3/stage8/pre.txt)→[发送后](evidence/v3/stage8/post.txt)运行中累计计数覆盖上述窗口：PE3:PE2 桶增量 (0,0,0,1097899)，PE2 F/R 均 0（理论各 33），ISR=0x6000d0，锁存错误、rx_bytes、valid、accepted、ack_tx 全 0，last_frame 全零。LCD 更新 126→131，WAIT RX。非连续波形捕获；无有效帧时默认 seq/status 0 不作回执。实拍待操作者，未生成新截图。
+
+[驱动与 DT](evidence/v3/stage8/driver.txt)、[恢复复核](evidence/v3/stage8/restored.txt)、[引脚组](evidence/v3/stage8/pads.txt)：ax-apb-uart，DT 208 MHz 与 dmesg base_baud 13 MHz ×16 一致，clk_summary 未见 UART 命名项。UART4 TX/RX 是 TMS/TCK（92/93，非 pin 21/22），debugfs UNCLAIMED 仅反映 pinctrl 所有权；A21/A22 停服和开口均为 0x10003/0x10083，mux=1。未证实外部电平或实际位宽。[两服务已恢复](evidence/v3/stage8/restore.txt)，launcher PID 3437 重占串口。[离线测试](evidence/v3/stage8/tests.txt) 31 项通过。
+
+下一步请用高阻探头同地同步看 P15-4/PE3 与 A22 的启动串，记录 A22 空闲电平；再在仪器就绪后测 A21 与 P15-3/PE2 的一次安全 stop，检查空闲高和约 8.68 µs 位宽。仅在两点不一致时沿 R74（TX）或 R72（RX）两侧定位。不据此要求换线。
+
+---
+
+# 第 7 阶段 · 2026-12-30 · 双向诊断
+
+**端到端门禁未通过。** 操作者已确认共地和线缆导通。当前新证据不足以认定板间硬件损坏，也没有发现需要更改 BRR、AF 或 ACK 规则的软件根因。以下时间为 UTC+8，带 Z 的主机日志为 UTC。
+
+## 断连前的实测基线
+
+- [PineCAM 15:25:36](evidence/v3/pine-entry.txt)：SSH 到 .35，用既有 .39 主机密钥别名校验。4.19.125，开机约 4 分钟，两个服务 active，PID 3081/fd/6 占 ttyS4。UART2 0x04882000 IRQ7 TX/RX=0/0，CTS；UART4 0x06081000 IRQ9 TX/RX=0/1，brk=1，RTS|CTS|DTR，均报 16550A。日志已 163 行，工具和协议部署哈希与 v2 一致。已有的 break 与字节不算本阶段传输。UART2 历史仅验证本机发送，不能当作物理回环基准。
+- [MCU 入口 SWD](evidence/v3/v2-at-entry.txt)：指定 Horco，核 running，DEV_ID 0x483，1024 KiB。按上阶段已部署的 [v2 map](evidence/v2/build.txt) 解码，ticks=0x414b6；PE2/PE3 下降沿 1/0，rx_bytes=1，valid=accepted=rejected=0，累计 UART 错误 0x02（FE），rx_overrun=2。v2 在检测错误和丢弃同一字节时可分别累加，不能据此认定两次 ORE。v2 启动标识会因先收到字节或错误取消，入口未采 heartbeat_tx。没有时间对齐证据将这个异常、板端 break 和某次操作关联。
+- GPIOE MODER=0x7fffffaf、OTYPER=0、PUPDR=0x10、AFRL=0xb400，PE2/3 均为复用，PE2 上拉；IDR=0x800c，读数瞬间 PE3:PE2=11。这不是持续采样，不能判断浮空或静态连接。EXTICR1=0x4400，RTSR1=0、FTSR1=0xc、IMR1=0xffc0000c、PR1=0，ISER0=0x300、ISER4=0x10000000 即 IRQ 8、9、156。SPI1 CFG1/2=0x20000007/0x86420000，非 LCD 像素或文字读回。
+- RCC CR=0xc025，HSI ready，HSIDIV=/1，PLL1/2/3 关闭；CFGR=0，D1/D2/D3CFGR 全 0，PLLCKSELR/PLLCFGR=0x02020200/0x01ff0000，与 SystemInit 一致。D2CCIP2R=0 选 PCLK2；AHB4ENR=0x1a、APB2ENR=0x1080、APB4ENR=0x10002，GPIOE、USART10、SYSCFG 已使能，APB1HENR=0。SCR=0，SysTick LOAD=63999。标称 HSI、HCLK、PCLK2、USART10 均 64 MHz，非仪器实测频率。PRESC=0、OVER8=0，BRR=0x22c=556，约 115108 bit/s（−0.08%）。无需改分频。
+- USART10 CR1/2/3=0x2d/0/1，即 UE、RE、TE、RXNEIE 和 EIE 开，未交换、反相或启用流控。ISR=0x6200d0：REACK、TEACK、CMF、TXE、TC、IDLE 为 1，RXNE、ORE、FE、NE、PE 当时均为 0。未读取 RDR。硬件已清的错误和 RAM 锁存值需分开解释。
+
+## 接口和控制器判读
+
+[资料、版本、哈希和内核行号](evidence/v3/sources.txt)。Sipeed MaixCAM2 引脚图和 MaixCDK 一致：机身侧面 **6P 1.25 mm**（非以太网 FPC）的 A21 TX、A22 RX 复用字段 [18:16] 分别在 0x02302090、0x0230209c，期望 1；B0 TX、B1 RX 在 0x0230406c、0x02304078，UART2 期望 **0**。GPIO 选择才是 6。ST DS13313 Rev 4 表 8、达妙 UART 例程、240124 原理图第 2 页和 240127 管脚图第 2 页一致：CAN3 旁 P15 的 3 脚经 R72 到 PE02 RX，4 脚经 R74 到 PE03 TX。按已报 **A21→PE02、PE03→A22** 正确，勿凭针序盲换。PE2/3 的并行 TRACECLK/TRACED0 属 AF0，当前 AF4/11。调试时 DBG_CR=0x70003f 包含跟踪时钟使能，并不等于 AF0 选通。SWD 用 PA13/14；LCD PB3 AF5 时钟、PD7 AF5 数据、PE15/PD10/PB11/PB10 控制，未占用 PE2/3。
+
+Linux 上游 v4.19 的 8250 路径在写 UART_TX 后增加 icount.tx，不采样外部焊盘。因此即便 TX +17，内部回环、错误复用、板级隔离或输出不可达仍可能使接收端无波形；计数也不能测量实际波特率。上游 TIOCM_LOOP=0x8000 可映射到 MCR[4]，需设备上读回并验证恢复。即使回环收齐本机发送的字节，也不构成 MCU 回执。H723 头文件的 USART CR1/2/3 没有专用 LOOP 位；HDSEL 为单线半双工，不当作独立 RX 自检，也未用 SWAP 改变引脚方向。
+
+## 中断点与复测条件
+
+[Windows PnP 和连接记录](evidence/v3/disconnect.txt)：指定 Horco 于 15:26:46 移除，15:26:47 开始的 OpenOCD 备份未找到探针；.35 随后多次 SSH 超时。故本次**新增 0/4 次 stop**，未停服、部署、烧录、回读、回环或修改保护设置。原私有备份未动，未接电机或执行动力、CAN、车辆动作。第 6 阶段的 mux、termios、PE3 波形计数与零接收均为历史，不能填作本阶段新结果。
+
+[固件 v3](../firmware/mc02_bench/README.md) 已完成 [Keil 重建与向量核验](evidence/v3/build.txt)。[离线测试](evidence/v3/tests.txt) 31 项通过；另对生产 display.c 配厂商字库和主机替身实编，检查状态、双沿、电平、计数边界、时钟回绕和 SPI 故障。v3 未上板，没有新的 LCD RAM 或实拍（待操作者上传），console.png 仍为历史 UART2。
+
+先恢复原调试器、台架和 .35 热点，不改 UART 接线。复测仍需取得：
+
+1. 停 launcher 和常驻工具，核对唯一 FD；停服与开口期间运行 [只读脚本](../board/read_uart4_mux.py) 加 --compare，读取两组实际 pad、live DT、时钟、pinctrl/休眠、dmesg、termios 和可用的控制器回环。
+2. 核对目标和烧前备份，再写入、独立回读 v3；用 [只读接收](../board/capture_uart4.py) 覆盖复位后心跳，留存 RAM/IDR 分桶、两沿和 LCD 文本。再以独占、一次性 stop 对齐 HTTP、内核与 RAM，成功即停。没有对齐窗口不发帧。
+3. 若上述软件项均正常仍不通，由操作者同步测空闲及两端波形，先 PE3→A22 启动串，再 A21→PE2。若发端有、收端无，比较同一信号在 P15 与 R72/R74 两侧；仍需隔离时断开板间信号，分开做 A21–A22、PE3–PE2 本地回环，不并接两路 TX，不互连电源。回环不能代替板间 ACK。
+
+---
+
 # 第 6 阶段 · 2026-12-30 · BENCH v2 与 UART4 复测
 
 **固件通过写入和整片比对，UART4 两个方向都没有接收证据。** 本阶段 1 次 stop，0 次重试。不能把内核 TX、本机写入、MCU 启动标识或屏幕状态当作对端 ACK。未接电机、动力，未操作线束、跳线、电压、保护位或选项字节，没有 CAN 发送或车辆动作验证。以下时间为 UTC+8，OpenOCD 日志以 UTC 标记。

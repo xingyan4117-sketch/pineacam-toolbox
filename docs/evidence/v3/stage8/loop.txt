@@ -1,0 +1,4 @@
+  File "<stdin>", line 3, in <module>
+  File "/root/pineacam/bin/tools_server.py", line 40, in check_owner
+    raise OSError("%s in use by PID %s" % (device, pid))
+OSError: /dev/ttyS4 in use by PID 2875

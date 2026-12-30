@@ -1,0 +1,35 @@
+2026-12-30T21:38:19,243595446+08:00
+/sys/bus/platform/drivers/ax-apb-uart
+active
+ax_clk_id
+clock-frequency
+compatible
+default_cpr_reg
+dma-names
+dmas
+interrupts
+name
+reg
+reg-io-width
+reg-shift
+reset-names
+resets
+status
+axera,ax-apb-uart
+okay
+
+
+ 0c 65 d4 00
+ 00 00 00 00 06 08 10 00 00 00 00 00 00 00 04 00
+2300000.pinctrl
+pinctrl-devices
+pinctrl-handles
+pinctrl-maps
+                   clk_cs_apb_eb       0        0        0    24000000          0     0  50000
+2f393bc2a6b56a49a30fd111322a27db6a85f92d15c4c478acac38001ea56929  /root/pineacam/bin/agv_protocol.py
+e9f3a4545b85ec6d5cbdf3dd0cfd4bbd61be4634b6aa5c1cac9d7f1d15fd1f02  /root/pineacam/bin/tools_server.py
+   167 108617 /root/pineacam/logs/agv.log
+A21 0x02302090=0x00010003 mux[18:16]=1 UART4_TX expects 1
+A22 0x0230209C=0x00010083 mux[18:16]=1 UART4_RX expects 1
+B0 0x0230406C=0x00000003 mux[18:16]=0 UART2_TX expects 0
+B1 0x02304078=0x00000083 mux[18:16]=0 UART2_RX expects 0

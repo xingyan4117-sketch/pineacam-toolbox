@@ -1,3 +1,16 @@
+# MC02 BENCH v3 · STM32H723VGTx · 2026-12-30
+
+**第 8 阶段已上板。** [重建](../../docs/evidence/v3/stage8/rebuild.txt)与第 7 阶段 AXF、HEX 一致。[整片回读](../../docs/evidence/v3/stage8/compare.txt)通过。5 条启动串对应 PE3 F/R=256/256；唯一一次 stop 前后 PE2 F/R=0/0。LCD RAM 为 `AGV BENCH V3 / WAIT RX`，刷新 126→131，fault=0；面板实拍待操作者。见[前](../../docs/evidence/v3/stage8/pre.txt)、[后](../../docs/evidence/v3/stage8/post.txt)快照。
+
+[构建、向量、源文件和哈希](../../docs/evidence/v3/build.txt) · [寄存器与验收状态](../../docs/VERIFICATION.md) · [资料索引](../../docs/evidence/v3/sources.txt)。构建方法沿用下面 v2 的隔离副本与厂商 LCD 例程，日志文件名改用 `build-v3.log`。Keil ArmClang 6.24，0 错误、0 警告；Code 7792、RO 5508、RW 4、ZI 27892；RAM 区 0x6cf8 / 0x20000。Intel HEX 连续 13,312 B，0x08000000–0x080033ff；IRQ 8/9/156 的三个向量均与本次 map 一致。只链接启动、SystemInit、bench、protocol、display。协议和停止判定未改，FDCAN 只剩启动弱入口。
+
+- PE2 AF4、PE3 AF11 保持全双工。SYSCFG 所选 EXTI2/3 同开上升沿、下降沿，优先级 8 低于 USART10 的 5。H723 每条 EXTI 线只有一个 PR1 待定位，在 ISR 按 IDR 区分方向，保存最后一次边沿的开机毫秒数。中断延迟或合并可能丢沿或错分；不以计数代替逻辑分析仪。
+- 主循环和等待 UART TXE/TC 时反复读取 GPIOE IDR，按 (IDR >> 2) & 3 累计 agv_idr_samples[0..3]，高位 PE3，低位 PE2；索引 0、2 表示 PE2 低。按 uint32 模差比较两次快照。非固定频率，LCD 扫描时可能暂停轮询；EXTI 独立工作。agv_uart_last_isr 仅保留最后一次中断入口状态，agv_uart_error_flags 累计硬件错误掩码。不要用 DAP 读 RDR。
+- 标题 AGV BENCH V3。10 行显示当前状态、RX BYTES、ACK TX、OK/ACC（有效/接受）、RJ/ERR（拒绝/错误）、PE2 和 PE3 的 H/L 与 F/R（降/升）、SEQ/STATUS、运行秒数。并排数字超过六位显示 ++++++，RAM 中仍有完整计数。agv_lcd_text 仅代表 SPI 写完的行，不是像素读回。
+- 启动最多 5 条 ASCII 标识 AGV_BENCH_V3_1 至 _5（各以 CR LF 结尾），发生接收或错误后中止，非 ACK。115200 8N1 空闲高，按每字节起始 0、8 位低位先行、停止 1 逐位统计：5 条共 80 B 应各有 256 次升、降沿；seq=0 的本项目 stop 应各有 33 次。不得把理论值当实测。
+
+---
+
 # MC02 BENCH v2 · STM32H723VGTx · 2026-12-30
 
 **已写入并独立回读。** [当前验证](../../docs/VERIFICATION.md)和[完整符号及哈希](../../docs/evidence/v2/build.txt)。板端 LCD 驱动在运行，DAP 读取为 `WAIT RX`，无真实 ACK，实拍待操作者上传。下面的 v1 地址、构建命令和哈希只适用于 6164ab1。

@@ -6,6 +6,7 @@
 extern volatile uint32_t agv_rx_bytes, agv_rx_overrun, agv_tx_timeout;
 extern volatile uint32_t agv_rx_frames_valid, agv_rx_crc_err, agv_rx_format_err;
 extern volatile uint32_t agv_rx_accepted, agv_rx_rejected, agv_ack_tx;
+extern volatile uint32_t agv_pe2_falls, agv_pe3_falls, agv_pe2_rises, agv_pe3_rises;
 extern volatile uint8_t agv_last_seq, agv_last_status, agv_last_frame[17];
 
 uint32_t bench_ms(void);

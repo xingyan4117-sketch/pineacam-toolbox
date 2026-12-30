@@ -1,5 +1,9 @@
 # PineCAM Toolbox · AGV 串口控制台
 
+**第 8 阶段 · 2026-12-30：v3 已烧录，整片回读一致。端到端未通过。** 新增 1/4 次 stop，ttyS4 TX +17、RX +0，PE2 无边沿，MCU 未收帧。反向 PE3 心跳升降沿各 256 次，PineCAM 收到 0 B。两服务已恢复。下一步同步测接口两端波形。[实测与阻塞](docs/VERIFICATION.md) · [原始记录](docs/evidence/v3/stage8/)
+
+**第 7 阶段 · 2026-12-30：门禁未通过，台架中断。** 已实读两端启动基线；MCU 时钟、BRR 和 PE2/PE3 方向与设计相符。Horco 被移除且 .35 SSH 超时，新增 stop **0 次**。BENCH v3 已离线重建，加入 PE2/3 双沿、IDR 采样和 LCD 实时诊断，未烧录。待恢复原台架后实测；目前不能断定硬件故障或要求换线。[证据与未测项](docs/VERIFICATION.md) · [构建与哈希](docs/evidence/v3/build.txt) · [资料核对](docs/evidence/v3/sources.txt)。
+
 **第 6 阶段 · 2026-12-30：MC02 BENCH v2 已烧录并回读通过；UART4 双向通信仍未通过。** 板端驱动已用官方 LCD 初始化和字库写出 `AGV BENCH V2 / WAIT RX`；[DAP 快照](docs/evidence/v2/ram-late.txt)显示刷新持续、RX 和 ACK 为 0。板载 LCD 实拍待操作者上传，尚不能确认实际发光、方向或可读性。未接电机、动力，未验证车辆动作。
 
 本阶段仅发 [1 次真实 stop](docs/evidence/v2/real-stop.jsonl)，ttyS4 TX +17、RX +0；MC02 PE2 未观测到下降沿。反向 5 条 ASCII 启动标识在 PE3 计到 256 个下降沿，PineCAM [只读窗口](docs/evidence/v2/heartbeat.txt)收 0 B。启动标识不能作为 ACK。见[分层验证、接口图差异与下一步](docs/VERIFICATION.md)和[固件、构建与符号](firmware/mc02_bench/README.md)。[第 5 阶段失败记录](docs/evidence/real-uart4-stop-no-ack.jsonl)保留；UART2 仅为历史。两种帧均为项目草案。

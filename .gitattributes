@@ -1,2 +1,4 @@
 # Preserve byte-for-byte comparisons with PineCAM and OpenOCD logs.
 docs/evidence/v2/* text eol=lf
+docs/evidence/v3/* text eol=lf
+docs/evidence/v3/stage8/* text eol=lf

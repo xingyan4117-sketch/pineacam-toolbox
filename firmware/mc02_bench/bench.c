@@ -2,7 +2,11 @@
 #include "bench.h"
 
 volatile uint32_t agv_pe2_falls, agv_pe3_falls, agv_heartbeat_tx;
-volatile uint32_t agv_uart_error_flags;
+volatile uint32_t agv_pe2_rises, agv_pe3_rises;
+volatile uint32_t agv_pe2_edge_ms, agv_pe3_edge_ms;
+// Bins 0..3: PE3:PE2 = 00,01,10,11. Free-running modulo 2^32.
+volatile uint32_t agv_idr_samples[4];
+volatile uint32_t agv_uart_error_flags, agv_uart_last_isr;
 volatile uint32_t agv_rx_bytes, agv_rx_overrun, agv_tx_timeout;
 static volatile uint32_t ticks;
 static volatile uint8_t head, tail, lost;
@@ -15,13 +19,17 @@ uint32_t bench_ms(void) { return ticks; }
 // Passive pad observations, independent of USART framing. No GPIO mode changes.
 void EXTI2_IRQHandler(void) {
     EXTI->PR1 = EXTI_PR1_PR2;
-    ++agv_pe2_falls;
+    if (GPIOE->IDR & (1u << 2)) ++agv_pe2_rises;
+    else ++agv_pe2_falls;
+    agv_pe2_edge_ms = ticks;
     __DSB();
 }
 
 void EXTI3_IRQHandler(void) {
     EXTI->PR1 = EXTI_PR1_PR3;
-    ++agv_pe3_falls;
+    if (GPIOE->IDR & (1u << 3)) ++agv_pe3_rises;
+    else ++agv_pe3_falls;
+    agv_pe3_edge_ms = ticks;
     __DSB();
 }
 
@@ -30,6 +38,8 @@ static void observe_pads(void) {
     (void)RCC->APB4ENR;
     SYSCFG->EXTICR[0] = (SYSCFG->EXTICR[0] & ~(SYSCFG_EXTICR1_EXTI2 | SYSCFG_EXTICR1_EXTI3))
                       | SYSCFG_EXTICR1_EXTI2_PE | SYSCFG_EXTICR1_EXTI3_PE;
+    // H723 has a shared pending bit per line; classify by the level at ISR time.
+    EXTI->RTSR1 |= EXTI_RTSR1_TR2 | EXTI_RTSR1_TR3;
     EXTI->FTSR1 |= EXTI_FTSR1_TR2 | EXTI_FTSR1_TR3;
     EXTI->PR1 = EXTI_PR1_PR2 | EXTI_PR1_PR3;
     EXTI->IMR1 |= EXTI_IMR1_IM2 | EXTI_IMR1_IM3;
@@ -41,6 +51,7 @@ static void observe_pads(void) {
 
 void USART10_IRQHandler(void) {
     uint32_t sr=USART10->ISR;
+    agv_uart_last_isr=sr;
     uint32_t errors=sr & (USART_ISR_ORE|USART_ISR_FE|USART_ISR_NE|USART_ISR_PE);
     if (errors) {
         agv_uart_error_flags |= errors;
@@ -64,9 +75,14 @@ void USART10_IRQHandler(void) {
     }
 }
 
+static void sample_pads(void) {
+    ++agv_idr_samples[(GPIOE->IDR >> 2) & 3u];
+}
+
 static int ready(uint32_t mask) {
     uint32_t start=ticks;
     while (!(USART10->ISR & mask)) {
+        sample_pads();
         if (ticks-start >= 5) {
             ++agv_tx_timeout;
             return 0;
@@ -97,7 +113,7 @@ static void startup_marker(void) {
         return;
     }
     if (now < 750 + 450 * slot) return;
-    uint8_t line[] = "AGV_BENCH_V2_1\r\n";
+    uint8_t line[] = "AGV_BENCH_V3_1\r\n";
     line[sizeof line - 4] += slot++;
     if (transmit(line, sizeof line - 1)) ++agv_heartbeat_tx;
 }
@@ -143,6 +159,7 @@ int main(void) {
     observe_pads();
     display_init();
     for (;;) {
+        sample_pads();
         bench_drain();
         startup_marker();
         display_step();

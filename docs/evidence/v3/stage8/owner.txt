@@ -1,0 +1,14 @@
+2026-12-30T21:40:26,576169569+08:00
+MainPID=2874
+Id=launcher.service
+ActiveState=active
+
+MainPID=2111
+Id=pineacam-tools.service
+ActiveState=active
+    PID    PPID COMMAND
+   2875    2874 launcher
+0::/system.slice/launcher.service
+lrwx------ 1 root             root             64 Dec 30 21:40 /proc/2875/fd/4 -> /dev/ttyS4
+4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR
+   167 108617 /root/pineacam/logs/agv.log

@@ -1,0 +1,72 @@
+Command failed: C:/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes -o HostKeyAlias=192.168.137.39 -o StrictHostKeyChecking=yes -o ConnectTimeout=5 root@192.168.137.35 sh -s
+ssh: connect to host 192.168.137.35 port 22: Connection timed out
+2026-12-30T07:26:47.202Z
+gdb_port disabled; tcl_port disabled; telnet_port disabled; adapter speed 1000; init; if {[read_memory 0x5c001000 32 1] != 0x10016483 || [read_memory 0x1ff1e880 16 1] != 1024} {error wrong_target}; poll; echo [stm32h7x.cpu0 curstate]; dump_image before.bin 0x08000000 1048576; poll; echo [stm32h7x.cpu0 curstate]; shutdown
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Error: unable to find a matching CMSIS-DAP device
+Only USB devices matching Horco, VID_FAED, CMSIS-DAP or COM18, and SSH to .35 with previously known host alias. Windows time UTC+8.
+2026-12-30T15:28:00.5009003+08:00 SSH timeout
+2026-12-30T15:28:11.9651580+08:00 SSH timeout
+2026-12-30T15:29:13.5613521+08:00 SSH timeout
+2026-12-30T15:29:25.8905400+08:00 SSH timeout
+2026-12-30T15:29:55.8509218+08:00 SSH timeout
+2026-12-30T15:30:35.3933860+08:00 SSH timeout
+2026-12-30T15:31:11.7438310+08:00 SSH timeout
+2026-12-30T15:31:30.6466027+08:00 SSH timeout
+2026-12-30T15:32:19.0068738+08:00 SSH timeout
+2026-12-30T15:32:35.0891232+08:00 SSH timeout
+2026-12-30T15:33:04.4301157+08:00 SSH timeout
+2026-12-30T15:33:41.5978839+08:00 SSH timeout
+2026-12-30T15:34:03.1356239+08:00 SSH timeout
+2026-12-30T15:34:33.8665864+08:00 SSH timeout
+2026-12-30T15:34:52.4754687+08:00 SSH timeout
+2026-12-30T15:35:24.2260979+08:00 SSH timeout
+2026-12-30T15:35:50.8364916+08:00 SSH timeout
+2026-12-30T15:36:14.0880258+08:00 SSH timeout
+2026-12-30T15:36:32.7438339+08:00 SSH timeout
+2026-12-30T15:37:06.9494112+08:00 SSH timeout
+2026-12-30T15:37:33.8089690+08:00 SSH timeout
+2026-12-30T15:38:05.6734135+08:00 SSH timeout
+
+Status     : Unknown
+Present    : False
+InstanceId : USB\VID_FAED&PID_4870\507211265640
+
+KeyName : DEVPKEY_Device_LastArrivalDate
+Data    : 2026/12/30 14:38:30
+
+KeyName : DEVPKEY_Device_LastRemovalDate
+Data    : 2026/12/30 15:26:46
+
+InterfaceAlias : 本地连接* 2
+IPAddress      : 192.168.137.1
+AddressState   : Preferred
+
+2026-12-30T15:35:42.5226297+08:00
+
+Targeted recheck:
+
+Status     : Unknown
+Present    : False
+InstanceId : USB\VID_FAED&PID_4870\507211265640
+
+KeyName : DEVPKEY_Device_LastArrivalDate
+Data    : 2026/12/30 14:38:30
+
+KeyName : DEVPKEY_Device_LastRemovalDate
+Data    : 2026/12/30 15:26:46
+
+InterfaceAlias : 本地连接* 2
+IPAddress      : 192.168.137.1
+AddressState   : Preferred
+
+2026-12-30T15:38:34.9679219+08:00
+
+Command failed: C:/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes -o HostKeyAlias=192.168.137.39 -o StrictHostKeyChecking=yes -o ConnectTimeout=5 root@192.168.137.35 sh -s
+ssh: connect to host 192.168.137.35 port 22: Connection timed out
+Error: unable to find a matching CMSIS-DAP device

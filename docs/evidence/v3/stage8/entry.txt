@@ -1,0 +1,25 @@
+2026-12-30T21:36:14,138731531+08:00
+maixcam2-943c
+Linux maixcam2-943c 4.19.125 #1 SMP PREEMPT Sat Jan 31 18:35:54 CST 2026 aarch64 aarch64 aarch64 GNU/Linux
+6: wlan0    inet 192.168.137.35/24 brd 192.168.137.255 scope global wlan0\       valid_lft forever preferred_lft forever
+MainPID=2822
+Id=launcher.service
+ActiveState=active
+
+MainPID=2090
+Id=pineacam-tools.service
+ActiveState=active
+lrwx------ 1 root             root             64 Dec 30 21:36 /proc/3766/fd/4 -> /dev/ttyS4
+4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR
+speed 115200 baud; rows 0; columns 0; line = 0;
+intr = <undef>; quit = <undef>; erase = <undef>; kill = <undef>; eof = <undef>;
+eol = <undef>; eol2 = <undef>; swtch = <undef>; start = <undef>; stop = <undef>;
+susp = <undef>; rprnt = <undef>; werase = <undef>; lnext = <undef>;
+discard = <undef>; min = 1; time = 0;
+-parenb -parodd -cmspar cs8 -hupcl -cstopb cread clocal -crtscts
+-ignbrk -brkint -ignpar -parmrk -inpck -istrip -inlcr -igncr -icrnl -ixon -ixoff
+-iuclc -ixany -imaxbel -iutf8
+-opost -olcuc -ocrnl -onlcr -onocr -onlret -ofill -ofdel nl0 cr0 tab0 bs0 vt0 ff0
+-isig -icanon -iexten -echo -echoe -echok -echonl -noflsh -xcase -tostop -echoprt
+-echoctl -echoke -flusho -extproc
+WorkingDirectory=/root/pineacam/bin

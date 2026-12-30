@@ -1,0 +1,22 @@
+2026-12-30T15:25:36,169157817+08:00
+maixcam2-2026-11-20-maixpy-v4.12.6
+Linux maixcam2-943c 4.19.125 #1 SMP PREEMPT Sat Jan 31 18:35:54 CST 2026 aarch64 aarch64 aarch64 GNU/Linux
+ 15:25:36 up 4 min,  0 users,  load average: 2.09, 1.50, 0.69
+MainPID=2821
+Id=launcher.service
+ActiveState=active
+
+MainPID=2105
+Id=pineacam-tools.service
+ActiveState=active
+lrwx------ 1 root             root             64 Dec 30 15:21 /proc/3081/fd/6 -> /dev/ttyS4
+serinfo:1.0 driver revision:
+0: uart:16550A mmio:0x04880000 irq:5 tx:0 rx:0 CTS
+1: uart:16550A mmio:0x04881000 irq:6 tx:0 rx:0 CTS
+2: uart:16550A mmio:0x04882000 irq:7 tx:0 rx:0 CTS
+3: uart:16550A mmio:0x06080000 irq:8 tx:0 rx:0 CTS
+4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR
+5: uart:16550A mmio:0x06082000 irq:10 tx:0 rx:0
+   163 105716 /root/pineacam/logs/agv.log
+e9f3a4545b85ec6d5cbdf3dd0cfd4bbd61be4634b6aa5c1cac9d7f1d15fd1f02  /root/pineacam/bin/tools_server.py
+2f393bc2a6b56a49a30fd111322a27db6a85f92d15c4c478acac38001ea56929  /root/pineacam/bin/agv_protocol.py

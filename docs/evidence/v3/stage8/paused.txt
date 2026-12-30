@@ -1,0 +1,10 @@
+Id=launcher.service
+ActiveState=inactive
+
+Id=pineacam-tools.service
+ActiveState=inactive
+4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR
+A21 0x02302090=0x00010003 mux[18:16]=1 UART4_TX expects 1
+A22 0x0230209C=0x00010083 mux[18:16]=1 UART4_RX expects 1
+B0 0x0230406C=0x00000003 mux[18:16]=0 UART2_TX expects 0
+B1 0x02304078=0x00000083 mux[18:16]=0 UART2_RX expects 0

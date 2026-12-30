@@ -1,0 +1,80 @@
+Entry before any bench edits or service changes. SWD, running.
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "gdb_port disabled; tcl_port disabled; telnet_port disabled; adapter speed 1000; init; poll; echo [stm32h7x.cpu0 curstate]; echo ID; echo [read_memory 0x5c001000 32 1]; echo KiB; echo [read_memory 0x1ff1e880 16 1]; echo RCC_CR; echo [read_memory 0x58024400 32 4]; echo CFGR; echo [read_memory 0x58024410 32 1]; echo D1_D2_D3; echo [read_memory 0x58024418 32 3]; echo PLL; echo [read_memory 0x58024428 32 8]; echo CCIP; echo [read_memory 0x5802444c 32 4]; echo AHB4_to_APB4ENR; echo [read_memory 0x580244e0 32 6]; echo GPIOE; echo [read_memory 0x58021000 32 10]; echo U10; echo [read_memory 0x40011c00 32 8]; echo PRESC; echo [read_memory 0x40011c2c 32 1]; echo EXTICR; echo [read_memory 0x58000408 32 1]; echo RTSR_FTSR; echo [read_memory 0x58000000 32 2]; echo IMR_EMR_PR; echo [read_memory 0x58000080 32 3]; echo ISER; echo [read_memory 0xe000e100 32 5]; echo SCR; echo [read_memory 0xe000ed10 32 1]; echo DBG_CR; echo [read_memory 0x5c001004 32 1]; echo SYST_LOAD; echo [read_memory 0xe000e014 32 1]; echo SPI1; echo [read_memory 0x40013000 32 6]; echo ticks; echo [read_memory 0x24000ccc 32 1]; echo RAMv2; echo [read_memory 0x24000170 32 11]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : gdb port disabled
+running
+ID
+0x10016483
+KiB
+0x400
+RCC_CR
+0xc025 0x4000090f 0x18c 0x20000086
+CFGR
+0x0
+D1_D2_D3
+0x0 0x0 0x0
+PLL
+0x2020200 0x1ff0000 0x1010280 0x0 0x1010280 0x0 0x1010280 0x0
+CCIP
+0x0 0x4000 0x0 0x0
+AHB4_to_APB4ENR
+0x1a 0x0 0x0 0x0 0x1080 0x10002
+GPIOE
+0x7fffffaf 0x0 0x40000000 0x10 0x800c 0x8000 0x0 0x0 0xb400 0x0
+U10
+0x2d 0x0 0x1 0x22c 0x0 0x0 0x0 0x6200d0
+PRESC
+0x0
+EXTICR
+0x4400
+RTSR_FTSR
+0x0 0xc
+IMR_EMR_PR
+0xffc0000c 0x0 0x0
+ISER
+0x300 0x0 0x0 0x0 0x10000000
+SCR
+0x0
+DBG_CR
+0x70003f
+SYST_LOAD
+0xf9ff
+SPI1
+0x1000 0x230 0x20000007 0x86420000 0x0 0x10000
+ticks
+0x414b6
+RAMv2
+0x1 0x0 0x0 0x1 0x0 0x0 0x0 0x2 0x0 0x0 0x2
+shutdown command invoked
+
+Interpreted against ../v2/build.txt; identity by target and prior deployment, no image comparison at this point.
+0x24000170 agv_pe2_falls 1
+0x24000174 agv_pe3_falls 0
+0x24000178 agv_rx_accepted 0
+0x2400017c agv_rx_bytes 1
+0x24000180 agv_rx_crc_err 0
+0x24000184 agv_rx_format_err 0
+0x24000188 agv_rx_frames_valid 0
+0x2400018c agv_rx_overrun 2
+0x24000190 agv_rx_rejected 0
+0x24000194 agv_tx_timeout 0
+0x24000198 agv_uart_error_flags 2

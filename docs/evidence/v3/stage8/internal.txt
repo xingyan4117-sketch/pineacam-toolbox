@@ -1,0 +1,21 @@
+2026-12-30T21:40:40,307949109+08:00
+ 21:40:40 up 1 min,  0 users,  load average: 2.71, 0.91, 0.33
+-2 9ef34e51354d4624b8d3600574a9ac44 Wed 2026-12-30 15:21:13 CST—Wed 2026-12-30 15:26:01 CST
+-1 2c3c209e41224863bcf9128cfd721ec5 Wed 2026-12-30 21:32:52 CST—Wed 2026-12-30 21:38:37 CST
+ 0 357c33307cc34fdb997971ae2f8da47a Wed 2026-12-30 21:39:53 CST—Wed 2026-12-30 21:40:40 CST
+WatchdogUSec=0
+[    0.352906] 6081000.ax_uart: ttyS4 at MMIO 0x6081000 (irq = 9, base_baud = 13000000) is a 16550A
+[    0.376283] stmmaceth 104c0000.ethernet: Enable RX Mitigation via HW Watchdog Timer
+[    0.383781] ax_wdt:ax_wdt_drv_probe:467: 4840000.watchdog probe done!
+[    0.384299] ax_wdt:ax_wdt_drv_probe:467: 6040000.watchdog probe done!
+[0, 0, 6322, 0, 4098, 4098]
+1798638042.0939353 4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR 0x4026
+LCR MCR 0x13 0xb
+1798638042.0952294 4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR|DSR|CD 0xc166
+LCR MCR 0x13 0x1b
+internal only 55aa00ff 4
+read 55aa00ff
+1798638042.2418985 4: uart:16550A mmio:0x06081000 irq:9 tx:4 rx:5 brk:1 RTS|CTS|DTR|DSR|CD 0xc166
+LCR MCR 0x13 0x1b
+1798638042.2431722 4: uart:16550A mmio:0x06081000 irq:9 tx:4 rx:6 brk:2 RTS|CTS|DTR 0x4026
+LCR MCR 0x13 0xb

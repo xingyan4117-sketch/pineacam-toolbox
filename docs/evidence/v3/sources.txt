@@ -1,0 +1,99 @@
+Sipeed/MaixCDK components/peripheral/port/maixcam2/maix_pinmap.cpp
+Git blob 735fc02454a2ad36f13883f9eb111d787af85502, SHA256 84fe40a190f7aba9da3a6b1b2434c3f882f3284c49d0adc5fbdc1a0ef0193968
+https://github.com/sipeed/MaixCDK/blob/main/components/peripheral/port/maixcam2/maix_pinmap.cpp
+https://wiki.sipeed.com/maixpy/doc/zh/peripheral/uart.html
+https://wiki.sipeed.com/hardware/assets/maixcam/maixcam2_pins.jpg SHA256 5de212fdebaff330239bcc973aef335a67d54f89e24f64b5ea114193eaa12aaf
+Register mapping, bit offset=16 width=3; functions in order: GPIO=6, UART per row:
+A21 UART4_TX 0x02302090 mux=1
+A22 UART4_RX 0x0230209C mux=1
+B0 UART2_TX 0x0230406C mux=0
+B1 UART2_RX 0x02304078 mux=0
+Official DM kit (local) and vendor project sources; byte lengths and SHA256:
+说明书/数据手册/stm32h723vg.pdf 2117713 c55524c90a527d78d6f98a59ca68fe9d4bf451ff6a8cc5d2e529032baa363f79
+2D图纸/原理图/CtrBoard-H7_V1.0-240124.pdf 774588 3c1ca47e807d6c4031aac10af605021e85e47bd56c65f664543bb947ad35595d
+2D图纸/原理图/CtrBoard-H7_V1.0-管脚标注图240127.pdf 1760332 c0d76800238cea51618163bbc8af7c0bda4b233391140196b0d4a2541d11ad1a
+例程/CtrBoard-H7_UART/Core/Src/usart.c 10236 cf33aadde7b903b807408eee2463b0355629ec524666135d06a806ae4d06e136
+例程/CtrBoard-H7_LCD/Core/Inc/main.h 2186 cca6c2efffc91914cd8a830095f9863e42b51e4e833735c908da2e581adf7b76
+例程/CtrBoard-H7_LCD/Core/Src/spi.c 4358 9de6ada76958d5e80eba2f56003941c1a711b60f5a6eb4c6b340ea93e0e12e58
+例程/CtrBoard-H7_LCD/Core/Src/gpio.c 2683 b48ffe3883ef0b1508410e03f86160b2287a0d89cb6ecd9cf84488dd3c144504
+Drivers/CMSIS/Device/ST/STM32H7xx/Include/stm32h723xx.h 1898601 bb19d5aa636fb223a22425679a5833718ee0e404538870410787fc6741d8e2c3
+Core/Src/system_stm32h7xx.c 15977 d664f6062704dce39255b35a8660a9f7691d555fdd3dedaf8c0ddb11afe1430a
+ST DS13313 Rev 4 pp.57,80 Table 8: LQFP100 pin 1 PE2 AF4 USART10_RX, pin 2 PE3 AF11 USART10_TX; AF0 trace not selected.
+DM schematic 240124 p.2 P15 1=VCC_5V 2=GND 3=RX PE02 via R72 4=TX PE03 via R74. Pin drawing 240127 p.2: UART10 beside CAN3.
+DM UART example:
+    PE2     ------> USART10_RX
+    PE3     ------> USART10_TX
+    GPIO_InitStruct.Alternate = GPIO_AF4_USART10;
+    GPIO_InitStruct.Alternate = GPIO_AF11_USART10;
+    PE2     ------> USART10_RX
+    PE3     ------> USART10_TX
+DM LCD SPI1/control assignments:
+#define LCD_CS_Pin GPIO_PIN_15
+#define LCD_CS_GPIO_Port GPIOE
+#define LCD_BLK_Pin GPIO_PIN_10
+#define LCD_BLK_GPIO_Port GPIOB
+#define LCD_RES_Pin GPIO_PIN_11
+#define LCD_RES_GPIO_Port GPIOB
+#define LCD_DC_Pin GPIO_PIN_10
+#define LCD_DC_GPIO_Port GPIOD
+    PD7     ------> SPI1_MOSI
+    PB3(JTDO/TRACESWO)     ------> SPI1_SCK
+    PD7     ------> SPI1_MOSI
+    PB3(JTDO/TRACESWO)     ------> SPI1_SCK
+CMSIS from bench copy:
+  EXTI2_IRQn                  = 8,      /*!< EXTI Line2 Interrupt                                              */
+  EXTI3_IRQn                  = 9,      /*!< EXTI Line3 Interrupt                                              */
+  USART10_IRQn                = 156,    /*!< USART10 global interrupt                                          */
+#define RCC_CR_HSIDIV_Pos                      (3U)
+#define RCC_CFGR_SWS_Pos                       (3U)
+#define RCC_D1CFGR_HPRE_Pos                    (0U)
+#define RCC_D1CFGR_D1CPRE_Pos                  (8U)
+#define RCC_D2CFGR_D2PPRE2_Pos                 (8U)
+#define RCC_D2CCIP2R_USART16910SEL_Pos         (3U)
+#define RCC_AHB4ENR_GPIOEEN_Pos                (4U)
+#define RCC_APB2ENR_USART10EN_Pos              (7U)
+#define RCC_APB4ENR_SYSCFGEN_Pos               (1U)
+#define USART_CR1_UE_Pos                (0U)
+#define USART_CR1_RE_Pos                (2U)
+#define USART_CR1_TE_Pos                (3U)
+#define USART_CR1_RXNEIE_RXFNEIE_Pos    (5U)
+#define USART_CR1_OVER8_Pos             (15U)
+#define USART_ISR_PE_Pos                (0U)
+#define USART_ISR_FE_Pos                (1U)
+#define USART_ISR_NE_Pos                (2U)
+#define USART_ISR_ORE_Pos               (3U)
+#define USART_ISR_RXNE_RXFNE_Pos        (5U)
+#define USART_ISR_TC_Pos                (6U)
+#define USART_ISR_TXE_TXFNF_Pos         (7U)
+#define USART_ISR_CMF_Pos               (17U)
+#define USART_ISR_TEACK_Pos             (21U)
+#define USART_ISR_REACK_Pos             (22U)
+SystemInit from bench copy:
+  #define HSI_VALUE    ((uint32_t)64000000) /*!< Value of the Internal oscillator in Hz*/
+  RCC->CR |= RCC_CR_HSION;
+  RCC->CFGR = 0x00000000;
+  RCC->CR &= 0xEAF6ED7FU;
+  RCC->D1CFGR = 0x00000000;
+  RCC->D2CFGR = 0x00000000;
+  RCC->D3CFGR = 0x00000000;
+  RCC->PLLCKSELR = 0x02020200;
+  RCC->PLLCFGR = 0x01FF0000;
+  RCC->CR &= 0xFFFBFFFFU;
+
+Linux upstream v4.19 source comparison, NOT evidence of local vendor implementation or a loopback test:
+https://github.com/torvalds/linux/tree/v4.19
+drivers/tty/serial/8250/8250_port.c git-blob 3f779d25ec0cdfa10575b153b62dc34c0c5b218b
+L1776 port->icount.tx++;
+L1791 serial_out(up, UART_TX, xmit->buf[xmit->tail]);
+L1793 port->icount.tx++;
+L1986 if (mctrl & TIOCM_LOOP)
+L1987 mcr |= UART_MCR_LOOP;
+drivers/tty/tty_io.c git-blob 5e5da9acaf0a9f2522b0b1659968499d91a97e4a
+L2472 set &= TIOCM_DTR|TIOCM_RTS|TIOCM_OUT1|TIOCM_OUT2|TIOCM_LOOP;
+L2473 clear &= TIOCM_DTR|TIOCM_RTS|TIOCM_OUT1|TIOCM_OUT2|TIOCM_LOOP;
+drivers/tty/serial/serial_core.c git-blob 80bb56facfb684423e415e702e334fb97be152b1
+
+include/uapi/asm-generic/termios.h git-blob cf892933a363d89154c25bb91f08252891be3cd1
+L46 #define TIOCM_LOOP	0x8000
+include/uapi/linux/serial_reg.h git-blob be07b5470f4bb2161bc24b5fafdae1fd32bdad1e
+L126 #define UART_MCR_LOOP		0x10 /* Enable loopback test mode */

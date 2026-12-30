@@ -1,5 +1,7 @@
 # MC02 BENCH v3 · STM32H723VGTx · 2026-12-30
 
+**第 11 阶段 · 双向通过（无电机、无动力）**。沿用 v3，未重刷。换线后 5 条心跳均收到；唯一 STOP seq 0 对应 PE2 降/升各 33，RX 17 B、有效/接受/ACK TX 各 1，PE3 降/升各 256→282。LCD 写出 `RX OK STOP`，未取得成功实拍。[RAM](../../docs/evidence/v5/post1-decoded.txt) · [实收 ACK](../../docs/evidence/v5/stop.jsonl) · [验证范围](../../docs/VERIFICATION.md)。实物负例、电机反馈、车辆动作与 o5 Function Call 未测。以下为历史记录。
+
 **第 10 阶段 · 换线后**：仅 reset run。PE3 降/升 256/256，[PineCAM 实收 5 条启动串](../../docs/evidence/v4/heartbeat.txt)，共 80 B。两次许可 stop（seq 0、1）内核 TX +34、RX +0；[DAP 复查](../../docs/evidence/v4/late-mcu-decoded.txt) PE2 0/0，RX、有效、接受、拒绝、错误、ACK TX 全 0，LCD RAM 仍为 WAIT RX。[73 秒实拍](../../docs/evidence/photos/mc02-lcd-v3-wait-rx-73s.jpg)来自换线前。保留一次一许可，下一步另行授权后同步测 A21 和 PE2；[完整记录](../../docs/VERIFICATION.md)。
 
 **第 9 阶段**：沿用 v3，未重刷。操作者[实拍 WAIT RX](../../docs/evidence/photos/mc02-lcd-v3-wait-rx.jpg)，无成功照片。运行中 DAP 仅改 GPIOE PUPDR[5:4]，01→00→10→01 均读 IDR=800C；第二次计划 stop 保持 10，PE2 F/R=0/0，已恢复 01、AF4。PE3 心跳 F/R=256/256 时 A22 GPIO 采样全低。另有越界串口写入，见[第 9 阶段事件](../../docs/VERIFICATION.md)。

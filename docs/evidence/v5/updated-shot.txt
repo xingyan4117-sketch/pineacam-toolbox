@@ -1,0 +1,9 @@
+main.py: OK
+main.py.s11: OK
+saved /root/pineacam/logs/agv-console.png
+-- [I] [Maix Comm Protocol] auto set pinmap A21 to UART4_TX for uart4
+-- [I] [Maix Comm Protocol] auto set pinmap A22 to UART4_RX for uart4
+-- [I] [Maix Comm Protocol] listening on uart port: uart4(/dev/ttyS4)
+-- [I] [Maix Comm Protocol] exit...
+-- [I] [Maix Comm Protocol] exit success
+f6263b5152eec00510a6ef387cd58a15bd32f9984da45b23c5df4e95e5942276  /root/pineacam/logs/agv-console.png

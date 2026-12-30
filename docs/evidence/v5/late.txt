@@ -1,0 +1,15 @@
+2026-12-30T23:07:17+08:00
+maixcam2-943c
+10.9.64.1 10.9.65.1 192.168.137.35
+active
+inactive
+MainPID=7481
+ActiveEnterTimestamp=Wed 2026-12-30 22:58:53 CST
+5317bfbf3f7c626e433a8653ed1fac03165ae13e0ee84b0ee66f00d5827eb5b8  /root/pineacam/bin/tools_server.py
+2f393bc2a6b56a49a30fd111322a27db6a85f92d15c4c478acac38001ea56929  /root/pineacam/bin/agv_protocol.py
+c4d57221349c3297153f23d50197cea07648306866e26e8a15901ef8c4211438  /maixapp/apps/toolbox_console/main.py
+lrwx------ 1 root             root             64 Dec 30 23:07 /proc/7481/fd/5 -> /dev/ttyS4
+4: uart:16550A mmio:0x06081000 irq:9 tx:51 rx:237 brk:1 RTS|CTS|DTR
+locked
+{"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "5AA5010000010000001B3FA5", "ack_error": null, "wire_tx": null, "peer_received": true, "peer_ack": {"acceptance": true, "version": 1, "status": 0, "seq": 0, "rx_ok_count": 1, "raw_hex": "5AA5010000010000001B3FA5"}, "vehicle_motion": null, "seq": 0, "transport_ok": true, "timestamp": 1798643237.887158, "uart_open": true, "tx_frames": 1, "rx_bytes": 12, "last_tx_hex": "A55A0100010000000000000006006F425A", "last_rx_hex": "5AA5010000010000001B3FA5", "last_action": "stop", "error": null}
+   404 275296 /root/pineacam/logs/agv.log

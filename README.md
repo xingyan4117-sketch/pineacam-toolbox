@@ -1,6 +1,14 @@
 # PineCAM Toolbox · AGV 串口控制台
 
-**第 10 阶段 · 2026-12-30 换线后：MC02 → PineCAM 启动心跳通过，反向 stop 未到达，端到端仍阻塞。** [实收 5 条、80 B](docs/evidence/v4/heartbeat.txt)。两次单次许可 stop（seq 0、1）均无 ACK，ttyS4 TX +34、RX +0，PE2 双沿及 MCU RX 均为 0。已恢复服务和默认锁定。[本轮验证及下一步](docs/VERIFICATION.md) · [全部记录](docs/evidence/v4/)。无电机、无动力，车辆动作未验证。
+**第 11 阶段 · 2026-12-30：再次换线后，PineCAM ↔ MC02 双向帧及 ACK 在无电机、无动力台架通过。** 启动心跳 5 条共 80 B；仅发一次获准 STOP，MC02 收到完整 17 B、接受 1 帧，PineCAM 收到匹配的 12 B ACK。服务已恢复，默认拒发。未验证电机反馈、车辆动作、实物负例、o5 Function Call 或 LCD 成功状态实拍。
+
+[本次验证](docs/VERIFICATION.md) · [真实日志](docs/evidence/v5/stop.jsonl) · [DAP 解码](docs/evidence/v5/post1-decoded.txt)
+
+![UART4 台架 STOP，ACK OK seq=0 count=1](docs/console.png)
+
+以下为历史记录。
+
+**第 10 阶段 · 2026-12-30 换线后：MC02 → PineCAM 启动心跳通过，反向 stop 未到达，端到端仍阻塞。** [实收 5 条、80 B](docs/evidence/v4/heartbeat.txt)。两次单次许可 stop（seq 0、1）均无 ACK，ttyS4 TX +34、RX +0，PE2 双沿及 MCU RX 均为 0。已恢复服务和默认锁定。[第 10 阶段记录](docs/VERIFICATION.md) · [全部记录](docs/evidence/v4/)。无电机、无动力，车辆动作未验证。
 
 换线前历史证据：[PineCAM 403 锁定，TX/RX 0](docs/evidence/photos/pinecam-console-locked-403.jpg) · [MC02 73 s WAIT RX](docs/evidence/photos/mc02-lcd-v3-wait-rx-73s.jpg)。以下阶段均为历史记录。
 
@@ -71,7 +79,7 @@ A5 5A 01 00 01 96 00 00 00 00 00 00 06 00 AB F4 5A
 
 ## 控制台、o5 与配置
 
-`app/toolbox_console/` 保留应用 ID `toolbox_console`。640×480 屏幕显示设备、波特率、本机开关状态、TX 帧数、RX 字节数、最近动作和原始十六进制片段。`NO PEER ACK` 表示没有可验证的回执。`--shot` 仅查询状态并用 MaixPy 渲染，历史 UART2 见[真机截图](docs/console.png)。
+`app/toolbox_console/` 保留应用 ID `toolbox_console`。640×480 屏幕显示设备、波特率、本机开关状态、TX 帧数、RX 字节数、最近动作和原始十六进制片段。`NO PEER ACK` 表示没有可验证的回执。`--shot` 仅查询状态并用 MaixPy 渲染，历史 UART2 见[真机截图](docs/evidence/v5/uart2.png)。
 
 真机 `/agv/command` 默认 HTTP 403。仅在后续另获授权的隔离台架上，由管理员以空目录 `/run/pineacam-stop-once` 授予一次 stop，任一客户端可消耗，不能保证请求来源。用后或开口失败均不重试；未用时须撤销。当前无许可。
 
@@ -90,13 +98,13 @@ launcher 和常驻服务已恢复，launcher 重新持有 ttyS4。服务 active 
 
 - [只读复用检查](board/read_uart4_mux.py)：仅限 MaixCAM2。debugfs 的 TMS/TCK 对应 A21/A22，不能单凭 `UNCLAIMED` 判断功能。实测停服前后及 POSIX 已打开时，两项 mux 都是 UART4。
 - [只读启动采集](board/capture_uart4.py)：需与两个板端脚本同目录，串口无占用。先等 `READY` 再复位 BENCH，窗口 12 秒；串口只读，记录时间、hex、ASCII 和内核计数。每次复位后前 3 秒为诊断期，等采集退出再启动独占服务。
-- 请按信号名核对 PineCAM 的 6P 口与 MC02 的 UART10，勿把 UART2 排针、邻近的 CAN3 或电源脚当信号脚。未独立采集物理波形，未验证实物负例、触摸延迟、o5 Function Call 或实车动作。无 UART4 成功截图。
+- 请按信号名核对 PineCAM 的 6P 口与 MC02 的 UART10，勿把 UART2 排针、邻近的 CAN3 或电源脚当信号脚。未独立采集物理波形，未验证实物负例、触摸延迟、o5 Function Call 或实车动作。本阶段无 UART4 成功截图。
 
 ## 第 3 阶段 UART2 历史证据（已过期，不代表当前链路）
 
 2026-12-29 23:42:54（UTC+8），板端 `POST /agv/command` 请求 `{"action":"stop"}` 一次，HTTP 200，`maix-uart`、`seq=0`、`transport_ok=true`、`rx_hex=""`、`peer_ack=null`。UART2 内核 TX 0 → 17、RX 0 → 0。`/root/pineacam/logs/agv.log` 的[唯一原始行](docs/evidence/real-first-stop-tx.jsonl)记录了完整帧。板端 `--shot` 渲染如下（640×480）；未验证触摸或 o5 Function Call。
 
-![AGV 串口控制台，TX 1 帧，RX 0 B，无对端回执](docs/console.png)
+![AGV 串口控制台，TX 1 帧，RX 0 B，无对端回执](docs/evidence/v5/uart2.png)
 
 ## 离线复核
 

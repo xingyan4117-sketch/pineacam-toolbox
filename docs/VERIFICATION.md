@@ -1,3 +1,15 @@
+# 第 11 阶段 · 2026-12-30 · UTC+8 · 换线后双向帧和 ACK 通过
+
+**仅限未接电机、无动力台架。** 基线 `55b1a5e`，操作者再次换线；未刷写或调整保护。[入场](evidence/v5/entry.txt) SSH maixcam2-943c 192.168.137.35，两服务 active，无许可。工具服务 PID 7481 在上轮恢复时已重启，进程 TX=0，故本次实际 seq=0。后端与协议按 LF 核对提交哈希一致。[Horco 507211265640](evidence/v5/baseline.txt) 运行 BENCH v3，[基线](evidence/v5/baseline-decoded.txt) WAIT RX、RX/ACK=0。RAM 按 [map](evidence/v3/build.txt) 解码。
+
+1. 暂停 launcher，[raw O_RDONLY 独占采集 16 s](evidence/v5/heartbeat.txt)，就绪后 DAP reset run。115200 8N1，`AGV_BENCH_V3_1` 至 `_5` 各带 CR LF，共 80 B，ttyS4 TX 34 不变，RX 145→225。[发送前](evidence/v5/pre1-decoded.txt) PE3 升/降各 256，PE2 和 MCU RX 为零。
+2. [唯一一次请求及完整日志增量](evidence/v5/stop1.txt)：采集器释放后无持有者，服务按需开口。原子 mkdir `/run/pineacam-stop-once`，本机 POST `/agv/command` `{"action":"stop"}`，许可已消耗，仅 7481/fd/5 持口。HTTP 200，transport_ok=true，TX 34→51、RX 225→237。发送 `A55A0100010000000000000006006F425A`；[日志](evidence/v5/stop.jsonl) rx_raw=rx_hex=`5AA5010000010000001B3FA5`，peer_received=true，peer_ack 实际字段 acceptance=true，status=0、seq=0、rx_ok_count=1（复位后 0→1）。成功即停。
+3. [即时 RAM](evidence/v5/post1.txt) / [解码](evidence/v5/post1-decoded.txt)：last_frame 逐字节相同，RX 17 B、valid/accepted/ack_tx 各 1，seq/status=0/0，拒绝、CRC、格式、溢出、UART 错误及 TX 超时全零。PE2 升降各 33，PE3 各 282。LCD `RX OK STOP`、ACC 1、ACK TX 1，fault=0；[延后复读](evidence/v5/late-mcu-decoded.txt) 一致。RAM 不是实拍。
+4. 首次截图页脚仍写接收未验证。仅更新已提交的 UI `d13b5b9`，按真实 acceptance 显示确认。[只读重拍及 SHA-256](evidence/v5/updated-shot.txt) · [板端截图](console.png)：目视确认 UART4 /dev/ttyS4 已打开、TX 1 帧、RX 12 B、ACK OK seq=0 count=1、最近停止、完整双帧、六键和锁定提示。旧 UART2 图另存，历史照片保留。
+5. [静默](evidence/v5/quiet.txt) 后[启动 launcher](evidence/v5/restore.txt) 出现双持，重启工具服务释放其 FD。[最终](evidence/v5/final.txt) 两服务 active，仅桌面持口，进程状态清零，许可不存在。内核 51/237、日志 404 行 275296 B 保持不变。方向与急停禁用，STOP 默认拒绝。[34 项测试通过](evidence/v5/tests.txt)。
+
+未独立测波形，未验证实物负例、触摸、o5 Function Call、电机反馈或任何车辆动作；未操作 CAN。LCD 成功状态待操作者上传实拍。以下各阶段结论及截图路径均按当时状态记录。
+
 # 第 10 阶段 · 2026-12-30 · UTC+8 · 换线后仅启动心跳通过
 
 操作者已换线。`v4` 是证据目录，固件仍是 BENCH v3。基于 `63b4138`，无烧录或擦写。[SSH 实机](evidence/v4/entry.txt) 192.168.137.35，沿用已知主机密钥；服务和 UI 与提交哈希一致，协议文件统一 LF 后一致。Horco CMSIS-DAP v2 `507211265640`，[SWD](evidence/v4/baseline.txt) DPIDR 0x6ba02477，ID 0x10016483，1024 KiB。RAM 按 [v3 map](evidence/v3/build.txt) 小端解码，原始字保留在同名无 `-decoded` 后缀文件。
@@ -219,6 +231,6 @@ HTTP 200 OK
 
 未发现运行中的 Harness。核对配置与备份一致后，在 `/root/pineacam` 执行 `python3 merge_o5_config.py --snippet /root/pineacam/o5_tools_snippet.json --replace-http-tools`，另存 `/root/o5_config.json.bak-20261229-234347`。实际 HTTP 列表与片段逐项一致：`agv_command`、`take_photo`、`get_board_status`。
 
-部署 `main.py`、`app.yaml`、`icon.png` 到 `/maixapp/apps/toolbox_console/`，在应用父目录执行 `python3 gen_app_info.py`、`python3 /root/pineacam/bin/pin_app.py --app-id toolbox_console`，确认紧跟 `[basic]` 后 `systemctl restart launcher`。在应用目录执行 `python3 main.py --shot /root/pineacam/logs/agv-console.png`。[真机图](console.png) 640×480，SHA-256 `b6657e0bc58e4f450cb04242e26abfa88fb54491bab61270287ec98b512038a0`。目视确认标题、UART2 本机已打开、TX 1 帧、RX 0 B、NO PEER ACK、最近写入“停止”及完整 TX 与日志相符，六键无裁切或重叠。为避免触摸触发额外发送，未启动交互 GUI。
+部署 `main.py`、`app.yaml`、`icon.png` 到 `/maixapp/apps/toolbox_console/`，在应用父目录执行 `python3 gen_app_info.py`、`python3 /root/pineacam/bin/pin_app.py --app-id toolbox_console`，确认紧跟 `[basic]` 后 `systemctl restart launcher`。在应用目录执行 `python3 main.py --shot /root/pineacam/logs/agv-console.png`。[真机图](evidence/v5/uart2.png) 640×480，SHA-256 `b6657e0bc58e4f450cb04242e26abfa88fb54491bab61270287ec98b512038a0`。目视确认标题、UART2 本机已打开、TX 1 帧、RX 0 B、NO PEER ACK、最近写入“停止”及完整 TX 与日志相符，六键无裁切或重叠。为避免触摸触发额外发送，未启动交互 GUI。
 
 23:44:30 复核 `launcher` 和 `pineacam-tools` 均 active，未发现后台 o5，仍为 `maix-uart`、TX 1 帧、RX 0 B，内核计数未再增加。日志与取回文件 SHA-256 均为 `46996cef16ef645a3e766b913252d64716c7f838f38b3e7d7bf80b8276b55471`。

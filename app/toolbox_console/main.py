@@ -263,7 +263,8 @@ def render(image, pal, state, active=None, fault=""):
     text(65, 380, spaced_hex(state.get("last_tx_hex")), pal.text, SMALL)
     text(28, 408, "RX", pal.amber)
     text(65, 408, spaced_hex(state.get("last_rx_hex")), pal.dim, SMALL, limit=545)
-    text(16, 448, "本机写入  /  线上 TX、MC02 接收、车辆动作均未验证", pal.dim, SMALL)
+    note = "最近帧已获对端确认  /  车辆动作未验证" if accepted else "本机写入  /  线上 TX、MC02 接收、车辆动作均未验证"
+    text(16, 448, note, pal.dim, SMALL)
     text(624, 448, time.strftime("%H:%M:%S"), pal.dim, SMALL, "right")
     return canvas
 

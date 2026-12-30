@@ -1,0 +1,7 @@
+saved /root/pineacam/logs/agv-console.png
+-- [I] [Maix Comm Protocol] auto set pinmap A21 to UART4_TX for uart4
+-- [I] [Maix Comm Protocol] auto set pinmap A22 to UART4_RX for uart4
+-- [I] [Maix Comm Protocol] listening on uart port: uart4(/dev/ttyS4)
+-- [I] [Maix Comm Protocol] exit...
+-- [I] [Maix Comm Protocol] exit success
+4f47fc529bc40375c96253cc17b0a8c9dba1de4f4f433c3efbffd3d6f708f226  /root/pineacam/logs/agv-console.png

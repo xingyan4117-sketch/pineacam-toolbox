@@ -1,252 +1,323 @@
 #!/usr/bin/env python3
-"""PineaCam Toolbox Console: 640x480 on-board dashboard for the local HTTP tools."""
-
+"""640×480 MaixPy AGV console. Only the local HTTP service owns UART2."""
+import http.client
 import json
 import os
-import re
 import sys
+import threading
 import time
 import traceback
-import urllib.error
-import urllib.request
 
-BASE = "http://127.0.0.1:8000"
-EVENT_LOG = "/root/pineacam/logs/tools.log"
+PORT = int(os.getenv("PORT", "8000"))
+TOKEN = os.getenv("TOOLS_TOKEN", "").strip()
+HTTP_TIMEOUT = 0.20
+REPEAT = 0.15
+TOUCH_LEASE = 0.30
+LABELS = {"forward": "前进", "backward": "后退", "left": "左转",
+          "right": "右转", "stop": "停止", "estop": "急停"}
+BUTTONS = {
+    "forward": (156, 158, 132, 62),
+    "left": (16, 228, 132, 62),
+    "stop": (156, 228, 132, 62),
+    "right": (296, 228, 132, 62),
+    "backward": (156, 298, 132, 62),
+    "estop": (446, 158, 178, 202),
+}
+
+
+def hit_test(x, y):
+    for action, (left, top, width, height) in BUTTONS.items():
+        if left <= x < left + width and top <= y < top + height:
+            return action
+    return None
+
+
+def request_agv(job):
+    """Short bounded calls, never retried by the HTTP client."""
+    status = job == "status"
+    headers = {"Content-Type": "application/json"}
+    if TOKEN:
+        headers["X-Auth"] = TOKEN
+    conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=HTTP_TIMEOUT)
+    try:
+        if status:
+            conn.request("GET", "/agv/status", headers=headers)
+        else:
+            conn.request("POST", "/agv/command", json.dumps({"action": job}), headers)
+        response = conn.getresponse()
+        data = json.loads(response.read())
+        if response.status != 200:
+            raise OSError("HTTP %s: %s" % (response.status, data.get("error", "请求失败")))
+        if data.get("backend") != "maix-uart" or data.get("protocol_label") != "DRAFT":
+            raise ValueError("后端或草案标记不匹配: %s" % data.get("backend"))
+        if not status and (data.get("transport_ok") is not True or data.get("action") != job):
+            raise OSError(data.get("error") or "未确认本机写入")
+        return data
+    finally:
+        conn.close()
+
+
+class Controls:
+    """One live touch, one priority slot for braking, no queue of directions."""
+
+    def __init__(self):
+        self.wake = threading.Condition()
+        self.held = self.pending = self.contact = None
+        self.down = self.closing = False
+        self.deadline = self.repeat_at = self.poll_at = 0.0
+        self.state = {}
+        self.fault = ""
+
+    def _brake(self, action="stop"):
+        self.held = None
+        if self.pending != "estop":
+            self.pending = action
+        self.wake.notify()
+
+    def touch(self, x, y, pressed, now):
+        target = hit_test(x, y) if pressed else None
+        with self.wake:
+            if pressed and self.contact == "estop":
+                return  # do not downgrade an emergency press by dragging onto stop
+            if target == "estop" and self.contact != "estop":
+                self._brake("estop")
+            elif target == "stop" and self.contact != "stop":
+                self._brake()
+            elif self.held and target != self.held:
+                self._brake()  # release, drag off, or slide between directions
+            elif pressed and not self.down and target and not self.pending:
+                self.held = target
+                self.fault = ""
+                self.repeat_at = now
+                self.wake.notify()
+            if self.held:
+                self.deadline = now + TOUCH_LEASE
+            self.down, self.contact = bool(pressed), target
+
+    def finish(self, error=""):
+        with self.wake:
+            if self.held:
+                self._brake()
+            self.closing = True
+            if error:
+                self.fault = error
+            self.wake.notify()
+
+    def _next(self, now):
+        if self.held and now >= self.deadline:
+            self.fault = "触摸采样中断，尝试停止"
+            self._brake()
+        if self.pending:
+            job, self.pending = self.pending, None
+            return job
+        if self.closing:
+            return None
+        if now >= self.poll_at:
+            self.poll_at = now + 1
+            return "status"
+        if self.held and now >= self.repeat_at:
+            self.repeat_at = now + REPEAT
+            return self.held
+        return None
+
+    def run(self):
+        while True:
+            with self.wake:
+                job = self._next(time.monotonic())
+                if not job:
+                    if self.closing:
+                        return
+                    self.wake.wait(0.02)
+                    continue
+            # Never hold the touch lock during network I/O.
+            try:
+                data = request_agv(job)
+                with self.wake:
+                    if job == "status":
+                        self.state = data
+                        if data.get("error") and self.held:
+                            self._brake()
+                            self.fault = data["error"]
+                    else:
+                        self.state.update(last_action=job, last_tx_hex=data["sent_hex"])
+                        if data.get("rx_hex"):
+                            self.state["last_rx_hex"] = data["rx_hex"]
+            except Exception as exc:
+                with self.wake:
+                    message = "%s: %s" % (job, exc)
+                    if not self.fault or self.held or job == "estop":
+                        self._brake()  # one stop attempt; no retry loop on repeated errors
+                        self.fault = message
+                    elif job == "stop":
+                        self.fault = "停止请求失败: %s" % exc
+
+    def snapshot(self):
+        with self.wake:
+            active = self.contact if self.contact in ("stop", "estop") else self.held
+            return self.state.copy(), active, self.fault
+
+
 FONT_PATH = "/maixapp/share/font/sans.ttf"
-F_SMALL, F_BODY, F_CARD, F_BIG = "sans13", "sans15", "sans18", "sans30"
-FONTS = ((F_SMALL, 13), (F_BODY, 15), (F_CARD, 18), (F_BIG, 30))
+SMALL, BODY, MEDIUM, LARGE = "sans13", "sans15", "sans20", "sans26"
+FONTS = {SMALL: 13, BODY: 15, MEDIUM: 20, LARGE: 26}
+
+
+def load_fonts(image):
+    for name, size in FONTS.items():
+        image.load_font(name, FONT_PATH, size=size)
 
 
 class Palette:
     def __init__(self, image):
-        self.bg = image.Color.from_rgb(14, 19, 23)
-        self.surface = image.Color.from_rgb(24, 33, 40)
-        self.border = image.Color.from_rgb(54, 70, 80)
-        self.text = image.Color.from_rgb(240, 244, 238)
-        self.dim = image.Color.from_rgb(153, 167, 172)
-        self.amber = image.Color.from_rgb(248, 188, 82)
-        self.mint = image.Color.from_rgb(84, 220, 170)
-        self.blue = image.Color.from_rgb(105, 187, 255)
-        self.coral = image.Color.from_rgb(255, 112, 102)
+        rgb = image.Color.from_rgb
+        self.bg = rgb(12, 18, 26)
+        self.panel = rgb(23, 33, 46)
+        self.key = rgb(32, 52, 72)
+        self.line = rgb(54, 78, 101)
+        self.text = rgb(235, 242, 250)
+        self.dim = rgb(161, 181, 200)
+        self.blue = rgb(108, 200, 255)
+        self.amber = rgb(255, 193, 88)
+        self.red = rgb(255, 120, 113)
+        self.danger = rgb(150, 35, 48)
 
 
-def load_fonts(image):
-    for name, size in FONTS:
-        try:
-            image.load_font(name, FONT_PATH, size=size)
-        except Exception:
-            print("font failed %s: %s" % (name, traceback.format_exc(limit=1)))
-
-
-def text_width(text, size):
-    return sum(size * (1.08 if ord(ch) > 0x2E7F else 0.55) for ch in str(text))
-
-
-def fit(text, size, px):
-    text = str(text)
-    if text_width(text, size) <= px:
-        return text
-    n = len(text)
-    while n > 0 and text_width(text[:n] + "..", size) > px:
-        n -= 1
-    return text[:n] + ".."
-
-
-def put(img, pal, x, y, text, color=None, font=F_BODY):
-    img.draw_string(int(x), int(y), str(text), color=color or pal.text, font=font, wrap=False)
-
-
-def real_width(image, text, font):
-    try:
-        return int(image.string_size(str(text), font=font)[0])
-    except Exception:
-        return int(text_width(text, {"sans13": 13, "sans15": 15, "sans18": 18, "sans30": 30}.get(font, 15)))
-
-
-def fmt_temp(value):
-    return ("%.1f°C" % value) if isinstance(value, (int, float)) else "--"
-
-
-def fmt_mem(value):
-    return ("%d MB" % value) if isinstance(value, (int, float)) else "--"
-
-
-def fmt_uptime(value):
-    if not isinstance(value, (int, float)) or value < 0:
+def spaced_hex(value, limit=17):
+    if not value:
         return "--"
-    seconds = int(value)
-    hours, rest = divmod(seconds, 3600)
-    minutes = rest // 60
-    if hours:
-        return "%dh %02dm" % (hours, minutes)
-    return "%dm %02ds" % (minutes, rest % 60)
+    pairs = [value[i:i + 2] for i in range(0, min(len(value), 2 * limit), 2)]
+    return " ".join(pairs) + (" ..." if len(value) > 2 * limit else "")
 
 
-def fmt_load(value):
-    return ("%.2f" % value[0]) if isinstance(value, list) and value and isinstance(value[0], (int, float)) else "--"
+def link_label(state, fault):
+    if fault or state.get("error"):
+        return "UART2  /  错误"
+    if not state:
+        return "UART2  /  查询中"
+    return "UART2  /  本机已打开" if state.get("uart_open") else "UART2  /  未打开"
 
 
-def last_tool_event(path=EVENT_LOG):
-    try:
-        with open(path, "rb") as handle:
-            size = os.path.getsize(path)
-            handle.seek(max(0, size - 4096))
-            lines = handle.read().decode("utf-8", "replace").splitlines()
-        for line in reversed(lines):
-            match = re.match(r"^\s*\d{1,2}:\d{2}:\d{2}\s+(/.+)$", line)
-            if match:
-                return match.group(1).strip()
-    except Exception:
-        pass
-    return "等待工具调用记录"
+def render(image, pal, state, active=None, fault=""):
+    canvas = image.Image(640, 480, image.Format.FMT_RGB888)
 
+    def rect(x, y, w, h, color, thickness=-1):
+        canvas.draw_rect(x, y, w, h, color, thickness=thickness)
 
-def _post_json(path, payload, timeout=2.0):
-    request = urllib.request.Request(
-        BASE + path,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.loads(response.read().decode("utf-8", "replace"))
+    def text(x, y, value, color, font=BODY, align="left", limit=None):
+        value = str(value).replace("\n", " ")
+        width = image.string_size(value, font=font)[0]
+        if limit and width > limit:
+            value = value[:limit]
+            while value and image.string_size(value + "...", font=font)[0] > limit:
+                value = value[:-1]
+            value += "..."
+            width = image.string_size(value, font=font)[0]
+        if align == "right":
+            x -= width
+        elif align == "center":
+            x -= width // 2
+        canvas.draw_string(int(x), y, value, color=color, font=font, wrap=False)
 
+    rect(0, 0, 640, 480, pal.bg)
+    rect(16, 12, 4, 26, pal.blue)
+    text(30, 5, "AGV 串口控制台", pal.text, LARGE)
+    text(624, 15, "PineCAM-AGV v1 DRAFT（项目草案）", pal.dim, BODY, "right")
+    error = fault or state.get("error")
+    rect(16, 51, 608, 73, pal.panel)
+    text(30, 56, link_label(state, fault), pal.red if error else pal.blue, MEDIUM)
+    ack = "NO PEER ACK" if state.get("peer_ack") is None else "ACK UNVERIFIED"
+    text(610, 56, "MC02  /  " + ack, pal.amber, MEDIUM, "right")
+    device = "%s   %s   8N1" % (state.get("device", "--"), state.get("baud", "--"))
+    text(30, 93, device, pal.dim, limit=305)
+    counts = "TX  %s 帧     RX  %s B" % (state.get("tx_frames", "--"), state.get("rx_bytes", "--"))
+    text(610, 93, counts, pal.text, BODY, "right", 260)
+    if error:
+        text(16, 129, error, pal.red, BODY, limit=608)
+    else:
+        text(16, 129, "按住方向发送  /  松手停止", pal.dim)
+        text(624, 129, "最近写入  ·  " + LABELS.get(state.get("last_action"), "--"), pal.text, BODY, "right")
 
-def collect_data():
-    data = {"online": False, "time": time.strftime("%H:%M:%S"), "temp": "--", "mem": "--",
-            "uptime": "--", "load": "--", "event": last_tool_event()}
-    try:
-        with urllib.request.urlopen(BASE + "/health", timeout=1.5) as response:
-            health = json.loads(response.read().decode("utf-8", "replace"))
-        data["online"] = health.get("ok") is True
-    except Exception:
-        return data
-    if not data["online"]:
-        return data
-    try:
-        info = _post_json("/sysinfo", {})
-        data["temp"] = fmt_temp(info.get("soc_temp_c"))
-        data["mem"] = fmt_mem(info.get("mem_available_mb"))
-        data["uptime"] = fmt_uptime(info.get("uptime_s"))
-        data["load"] = fmt_load(info.get("load"))
-    except Exception:
-        pass
-    return data
+    for name, (x, y, w, h) in BUTTONS.items():
+        down = name == active
+        if name == "estop":
+            rect(x, y, w, h, pal.red if down else pal.danger)
+            rect(x, y, w, h, pal.red, 2)
+            col = pal.bg if down else pal.text
+            canvas.draw_circle(x + w // 2, y + 57, 27, col, thickness=3)
+            rect(x + w // 2 - 13, y + 53, 26, 8, col)
+            text(x + w // 2, y + 94, LABELS[name], col, LARGE, "center")
+            text(x + w // 2, y + 143, "E-STOP", col, BODY, "center")
+        else:
+            stop = name == "stop"
+            rect(x, y, w, h, pal.blue if down else pal.amber if stop else pal.key)
+            if not down and not stop:
+                rect(x, y, w, h, pal.line, 1)
+            text(x + w // 2, y + 16, LABELS[name], pal.bg if down or stop else pal.text,
+                 MEDIUM, "center")
 
-
-def render(image, pal, width, height, data):
-    canvas = image.Image(width, height, image.Format.FMT_RGB888)
-    canvas.draw_rect(0, 0, width, height, pal.bg, thickness=-1)
-
-    canvas.draw_rect(20, 14, 5, 30, pal.amber, thickness=-1)
-    put(canvas, pal, 36, 8, "松果 CAM 外设工具包", pal.text, F_BIG)
-    mark = "PINEACAM TOOLBOX"
-    put(canvas, pal, width - 20 - real_width(image, mark, F_SMALL), 19, mark, pal.dim, F_SMALL)
-    canvas.draw_line(0, 54, width, 54, pal.border, 1)
-
-    online_color = pal.mint if data["online"] else pal.coral
-    canvas.draw_rect(20, 65, width - 40, 48, pal.surface, thickness=-1)
-    canvas.draw_rect(20, 65, width - 40, 48, pal.border, thickness=1)
-    canvas.draw_rect(20, 65, 5, 48, online_color, thickness=-1)
-    canvas.draw_circle(43, 89, 5, online_color, thickness=-1)
-    status = "AGENT TOOLS ONLINE" if data["online"] else "AGENT TOOLS OFFLINE"
-    put(canvas, pal, 58, 75, status, online_color, F_CARD)
-    right = "MiniCPM-o 5 · CPM Harness"
-    put(canvas, pal, width - 34 - real_width(image, right, F_BODY), 80, right, pal.dim, F_BODY)
-
-    metrics = [("SoC 温度", data["temp"], pal.amber), ("可用内存", data["mem"], pal.mint),
-               ("运行时长", data["uptime"], pal.text), ("1 分钟负载", data["load"], pal.blue)]
-    tile_w = (width - 40 - 30) // 4
-    for index, (label, value, color) in enumerate(metrics):
-        x = 20 + index * (tile_w + 10)
-        canvas.draw_rect(x, 127, tile_w, 82, pal.surface, thickness=-1)
-        canvas.draw_rect(x, 127, tile_w, 82, pal.border, thickness=1)
-        put(canvas, pal, x + 12, 137, label, pal.dim, F_SMALL)
-        put(canvas, pal, x + 12, 166, value, color, F_BIG)
-
-    put(canvas, pal, 20, 221, "O5 可调用的三类工具 · 本机回环 HTTP", pal.dim, F_SMALL)
-    tools = [("舵机控制", "/servo", "0–180° 角度映射", "50Hz PWM 输出", pal.amber),
-             ("拍照存证", "/photo", "按标签保存 JPEG", "返回板端路径", pal.mint),
-             ("板卡体检", "/sysinfo", "温度 / 内存 / 负载", "JSON 回填模型", pal.blue)]
-    card_w, gap = 192, 12
-    for index, (name, endpoint, line1, line2, color) in enumerate(tools):
-        x = 20 + index * (card_w + gap)
-        y = 244
-        canvas.draw_rect(x, y, card_w, 102, pal.surface, thickness=-1)
-        canvas.draw_rect(x, y, card_w, 102, pal.border, thickness=1)
-        canvas.draw_rect(x, y, card_w, 4, color, thickness=-1)
-        put(canvas, pal, x + 14, y + 16, name, pal.text, F_CARD)
-        put(canvas, pal, x + card_w - 14 - real_width(image, endpoint, F_SMALL), y + 21, endpoint, color, F_SMALL)
-        put(canvas, pal, x + 14, y + 49, line1, pal.text, F_BODY)
-        put(canvas, pal, x + 14, y + 75, line2, pal.dim, F_SMALL)
-
-    canvas.draw_rect(20, 358, width - 40, 54, pal.surface, thickness=-1)
-    canvas.draw_rect(20, 358, width - 40, 54, pal.border, thickness=1)
-    canvas.draw_rect(20, 358, 5, 54, online_color, thickness=-1)
-    put(canvas, pal, 36, 366, "最近工具调用 · " + data["time"], pal.dim, F_SMALL)
-    put(canvas, pal, 36, 386, fit(data["event"], 15, width - 80), pal.text, F_BODY)
-
-    canvas.draw_rect(20, 422, width - 40, 36, pal.amber, thickness=-1)
-    label = "点一下屏幕 · 立即刷新"
-    put(canvas, pal, (width - real_width(image, label, F_CARD)) / 2, 428, label, pal.bg, F_CARD)
-    foot = "每 1 秒自动刷新 · 本地服务 127.0.0.1:8000"
-    put(canvas, pal, (width - real_width(image, foot, F_SMALL)) / 2, 463, foot, pal.dim, F_SMALL)
+    rect(16, 373, 608, 66, pal.panel)
+    text(28, 380, "TX", pal.blue)
+    text(65, 380, spaced_hex(state.get("last_tx_hex")), pal.text, SMALL)
+    text(28, 408, "RX", pal.amber)
+    text(65, 408, spaced_hex(state.get("last_rx_hex")), pal.dim, SMALL, limit=545)
+    text(16, 448, "本机写入  /  线上 TX、MC02 接收、车辆动作均未验证", pal.dim, SMALL)
+    text(624, 448, time.strftime("%H:%M:%S"), pal.dim, SMALL, "right")
     return canvas
 
 
 def run_gui():
     from maix import app, display, image, touchscreen
     disp = display.Display()
-    width, height = disp.width(), disp.height()
-    try:
-        disp.set_backlight(85)
-    except Exception:
-        pass
+    ts = touchscreen.TouchScreen()
     load_fonts(image)
     pal = Palette(image)
-    ts = None
+    controls = Controls()
+    worker = threading.Thread(target=controls.run, daemon=True)
+    worker.start()
+    previous = None
+    redraw_at = 0
     try:
-        ts = touchscreen.TouchScreen()
-    except Exception:
-        pass
-    last = 0.0
-    was_pressed = False
-    while not app.need_exit():
-        pressed = False
-        if ts is not None:
+        while not app.need_exit():
+            now = time.monotonic()
             try:
-                pos = ts.read()
-                pressed = bool(pos and pos[2])
-            except Exception:
-                ts = None
-        now = time.time()
-        tapped = pressed and not was_pressed
-        if tapped or now - last >= 1.0:
-            canvas = render(image, pal, width, height, collect_data())
-            disp.show(canvas)
-            last = now
-        was_pressed = pressed
-        time.sleep(0.05)
+                x, y, pressed = ts.read()
+                controls.touch(x, y, pressed, now)
+            except Exception as exc:
+                controls.finish("触摸错误: %s" % exc)
+                disp.show(render(image, pal, *controls.snapshot()))
+                while not app.need_exit():
+                    time.sleep(0.05)
+                break
+            snapshot = controls.snapshot()
+            if snapshot != previous or now >= redraw_at:
+                disp.show(render(image, pal, *snapshot))
+                previous, redraw_at = snapshot, now + 1
+            time.sleep(0.015)
+    finally:
+        controls.finish()
+        worker.join(1.5)
 
 
 def main():
     if "--shot" in sys.argv:
         from maix import image
         load_fonts(image)
-        pal = Palette(image)
-        index = sys.argv.index("--shot")
-        path = sys.argv[index + 1] if index + 1 < len(sys.argv) else "/root/pineacam/logs/toolbox-console.png"
-        canvas = render(image, pal, 640, 480, collect_data())
-        canvas.save(path)
+        index = sys.argv.index("--shot") + 1
+        path = sys.argv[index] if index < len(sys.argv) else "/root/pineacam/logs/toolbox-console.png"
+        # A screenshot reads status only; it never starts the touch/command worker.
+        try:
+            state, fault = request_agv("status"), ""
+        except Exception as exc:
+            state, fault = {}, str(exc)
+        render(image, Palette(image), state, fault=fault).save(path)
         print("saved %s" % path)
-        return 0
-    try:
+    else:
         run_gui()
-        return 0
-    except Exception:
-        print(traceback.format_exc())
-        return 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        main()
+    except Exception:
+        traceback.print_exc()
+        sys.exit(1)

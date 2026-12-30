@@ -1,71 +1,130 @@
 #!/usr/bin/env python3
-"""CPM Harness 的 HTTP 自定义工具服务（跑在板上，默认 127.0.0.1:8000）。
-
-Harness 把模型生成的参数以 JSON POST 过来，响应正文回填给模型，所以
-正文用一两句中文（方便 o5 直接口播），错误也用中文短句。
-
-用法：
-  python3 tools_server.py                 # 前台跑，Ctrl-C 退出
-  PORT=8123 python3 tools_server.py       # 换端口
-  TOOLS_TOKEN=abc python3 tools_server.py # 要求请求头 X-Auth: abc
-  SERVO_DRYRUN=1 python3 tools_server.py  # 不动硬件，只回执（先验证链路用）
-"""
+"""板内单线程 HTTP 工具服务。仅在请求处理主线程按需导入 MaixPy。"""
 import json
 import os
 import subprocess
+import threading
 import time
 import traceback
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+if __package__:
+    from . import agv_protocol
+else:
+    import agv_protocol
+
 BUSY_FILE = "/maixapp/modelbest/run/busy"
 SHOT_DIR = "/root/pineacam/shots"
 PORT = int(os.environ.get("PORT", "8000"))
-HOST = os.environ.get("HOST", "127.0.0.1")
+HOST = "127.0.0.1"
 TOKEN = os.environ.get("TOOLS_TOKEN", "").strip()
-DRYRUN = os.environ.get("SERVO_DRYRUN", "0") == "1"
-
-# 舵机走 MaixPy 4.x 的写法：先 pinmap 做引脚复用，再 pwm.PWM(id, freq, duty, enable)。
-# duty 单位是百分比。MaixCAM2 官方舵机示例用 A31 / PWM7；默认 4 个 PWM 可用，
-# PWM6 与 A30、照明 LED 三者互斥（照明灯占了 PWM6），换脚要避开。
-SERVO_PIN = os.environ.get("SERVO_PIN", "A31")
-SERVO_PWM_ID = int(os.environ.get("SERVO_PWM_ID", "7"))
-SERVO_HZ = int(os.environ.get("SERVO_HZ", "50"))
-SERVO_MIN_DUTY = float(os.environ.get("SERVO_MIN_DUTY", "2.5"))    # 0.5ms / 20ms
-SERVO_MAX_DUTY = float(os.environ.get("SERVO_MAX_DUTY", "12.5"))   # 2.5ms / 20ms
-
-_pwm = None
 
 
 def log(msg):
     print("%s %s" % (time.strftime("%H:%M:%S"), msg), flush=True)
 
 
-def get_pwm():
-    global _pwm
-    if _pwm is not None:
-        return _pwm
-    from maix import pinmap, pwm as maix_pwm, err
-    err.check_raise(pinmap.set_pin_function(SERVO_PIN, "PWM%d" % SERVO_PWM_ID),
-                    "设置引脚复用失败：%s -> PWM%d" % (SERVO_PIN, SERVO_PWM_ID))
-    _pwm = maix_pwm.PWM(SERVO_PWM_ID, freq=SERVO_HZ, duty=0, enable=True)
-    return _pwm
+class AgvLink:
+    """One owner per HTTPServer. Test injection is never selected by configuration."""
 
+    def __init__(self, *, test_transport=None):
+        self.device = os.getenv("AGV_UART_DEVICE", "/dev/ttyS2")
+        self.baud = int(os.getenv("AGV_UART_BAUD", "115200"))
+        self.tx_pin = os.getenv("AGV_UART_TX_PIN", "B0")
+        self.rx_pin = os.getenv("AGV_UART_RX_PIN", "B1")
+        self.log_path = os.getenv("AGV_LOG_PATH", "/root/pineacam/logs/agv.log")
+        self.port = test_transport
+        self.backend = "maix-uart" if test_transport is None else "test-recording"
+        self.seq = self.tx_frames = self.rx_bytes = 0
+        self.last_tx_hex = self.last_rx_hex = ""
+        self.last_action = self.last_error = None
 
-def set_servo(angle):
-    angle = max(0.0, min(180.0, float(angle)))
-    duty = (SERVO_MAX_DUTY - SERVO_MIN_DUTY) * angle / 180.0 + SERVO_MIN_DUTY
-    if DRYRUN:
-        return "（演练）本应把舵机转到 %d 度，duty=%.2f%%" % (angle, duty)
-    p = get_pwm()
-    p.duty(duty)
-    return "已把舵机转到 %d 度" % angle
+    def _open(self):
+        if self.port is not None:
+            return
+        if threading.current_thread() is not threading.main_thread():
+            raise RuntimeError("MaixPy UART 必须在主线程初始化")
+        from maix import err, pinmap, uart
+        for pin, function in ((self.tx_pin, "UART2_TX"), (self.rx_pin, "UART2_RX")):
+            err.check_raise(pinmap.set_pin_function(pin, function), "%s -> %s" % (pin, function))
+        # MaixPy UART defaults: 8 data bits, no parity, 1 stop bit, no flow control.
+        port = uart.UART(self.device, self.baud)
+        if not port.is_open():
+            raise OSError("未打开 " + self.device)
+        self.port = port
+
+    def close(self):
+        if self.port is not None and self.backend == "maix-uart":
+            port, self.port = self.port, None
+            try:
+                port.close()
+            except Exception as exc:
+                log("UART close: %s" % exc)
+
+    def _read(self, timeout_ms):
+        raw = self.port.read(256, timeout_ms)
+        if raw:
+            self.rx_bytes += len(raw)
+            self.last_rx_hex = raw.hex().upper()
+            return self.last_rx_hex
+        return ""
+
+    def evidence(self):
+        return dict(protocol=agv_protocol.PROTOCOL, protocol_label="DRAFT", backend=self.backend,
+                    wire_tx=None, peer_received=None, peer_ack=None, vehicle_motion=None)
+
+    def status(self):
+        # Poll for late bytes without opening a device or issuing a command.
+        if self.port is not None:
+            try:
+                self._read(0)
+            except Exception as exc:
+                self.last_error = "UART RX: %s" % exc
+                self.close()
+        return dict(self.evidence(), timestamp=time.time(), device=self.device, baud=self.baud,
+                    format="8N1", flow_control="none", tx_pin=self.tx_pin, rx_pin=self.rx_pin,
+                    uart_open=self.backend == "maix-uart" and self.port is not None,
+                    tx_frames=self.tx_frames, rx_bytes=self.rx_bytes, last_tx_hex=self.last_tx_hex,
+                    last_rx_hex=self.last_rx_hex, last_action=self.last_action, error=self.last_error)
+
+    def command(self, body):
+        if not isinstance(body, dict) or set(body) != {"action"}:
+            raise ValueError("请求体必须且只能包含 action")
+        action = body["action"]
+        frame = agv_protocol.frame_for_action(action, self.seq)
+        wire, frame_hex = frame.encode()
+        self.seq = agv_protocol.next_seq(self.seq)
+        event = dict(self.evidence(), ts=time.time(), action=action, seq=frame.seq, type=frame.type,
+                     frame_hex=frame_hex, sent_hex="", transport_ok=False, rx_hex="", error=None)
+        try:
+            self._open()
+            count = self.port.write(wire)
+            if count != len(wire):
+                raise OSError("UART write: %s/%d" % (count, len(wire)))
+            self.tx_frames += 1
+            self.last_tx_hex, self.last_action = frame_hex, action
+            event.update(transport_ok=True, sent_hex=frame_hex)
+            event["rx_hex"] = self._read(12)
+        except Exception as exc:
+            stage = "RX" if event["transport_ok"] else "open/write"
+            event["error"] = "UART %s: %s" % (stage, exc)
+            self.close()
+        try:
+            os.makedirs(os.path.dirname(os.path.abspath(self.log_path)), exist_ok=True)
+            with open(self.log_path, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(event, ensure_ascii=False) + "\n")
+        except OSError as exc:
+            event["error"] = (event["error"] or "") + " agv.log: %s" % exc
+            log(json.dumps(event, ensure_ascii=False))
+        self.last_error = event["error"]
+        return event
 
 
 def take_photo(tag="harness"):
     if os.path.exists(BUSY_FILE):
         return "摄像头正被别的应用占用，先回首页退出那个应用再试。"
-    os.makedirs(SHOT_DIR, exist_ok=True)
     from maix import camera
+    os.makedirs(SHOT_DIR, exist_ok=True)
     cam = camera.Camera(640, 480)
     try:
         frame = cam.read()
@@ -108,11 +167,6 @@ def route(path):
     return deco
 
 
-@route("/servo")
-def h_servo(body, query):
-    return set_servo(body.get("angle", 90))
-
-
 @route("/photo")
 def h_photo(body, query):
     return take_photo(body.get("tag", "harness"))
@@ -140,36 +194,73 @@ def h_exec(body, query):
     return text[:1500] or "命令已执行，没有输出"
 
 
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("重复的 JSON 字段")
+    return fields
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "pineacam-tools/1.0"
 
     def _send(self, code, text):
+        is_json = isinstance(text, dict)
+        if is_json:
+            text = json.dumps(text, ensure_ascii=False)
         raw = text.encode("utf-8")
         self.send_response(code)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Type", ("application/json" if is_json else "text/plain") + "; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
+
+    def _error(self, code, message):
+        result = {"error": message}
+        if self.path.startswith("/agv/"):
+            result.update(self.server.agv.evidence(), transport_ok=False)
+        self._send(code, result)
+
+    def _authorized(self):
+        if TOKEN and self.headers.get("X-Auth") != TOKEN:
+            self._error(401, "鉴权失败：请求头 X-Auth 不匹配")
+            return False
+        return True
 
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/health":
             return self._send(200, ROUTES["/health"]({}, ""))
-        names = ", ".join(sorted(ROUTES))
-        self._send(200, "pineacam tools 就绪。POST 到：" + names)
+        if path == "/agv/status":
+            if self._authorized():
+                self._send(200, self.server.agv.status())
+            return
+        self._send(404, "没有这个 GET 工具")
 
     def do_POST(self):
         path = self.path.split("?")[0]
-        length = int(self.headers.get("Content-Length") or 0)
-        raw = self.rfile.read(length) if length else b""
-        if TOKEN and self.headers.get("X-Auth") != TOKEN:
-            return self._send(401, "鉴权失败：请求头 X-Auth 不匹配")
+        if not self._authorized():
+            return
         try:
-            body = json.loads(raw.decode("utf-8")) if raw else {}
-            if not isinstance(body, dict):
-                body = {"value": body}
-        except Exception:
-            return self._send(400, "请求体不是合法 JSON")
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 <= length <= 65536:
+                raise ValueError("invalid length")
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                raise ValueError("incomplete body")
+            body = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields) if raw else {}
+        except ValueError:
+            return self._error(400, "无效 JSON、字段重复或长度无效")
+        if path == "/agv/command":
+            link = self.server.agv
+            try:
+                result = link.command(body)
+            except ValueError as exc:
+                return self._error(400, str(exc))
+            log("%s %s #%d %s" % (path, result["action"], result["seq"], result["error"] or link.backend))
+            return self._send(503 if result["error"] else 200, result)
+        if not isinstance(body, dict):
+            return self._send(400, {"error": "请求体必须为 JSON 对象"})
         fn = ROUTES.get(path)
         if fn is None:
             return self._send(404, "没有这个工具：" + path + "，可用：" + ", ".join(sorted(ROUTES)))
@@ -186,16 +277,22 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def make_server(port=PORT, *, test_transport=None):
+    link = AgvLink(test_transport=test_transport)
+    srv = HTTPServer((HOST, port), Handler)
+    srv.agv = link
+    return srv
+
+
 def main():
-    # MaixPy initialises signal handlers; PWM/camera calls must stay on the main thread.
-    srv = HTTPServer((HOST, PORT), Handler)
-    log("pineacam tools 监听 http://%s:%d  dryrun=%s token=%s" %
-        (HOST, PORT, DRYRUN, "有" if TOKEN else "无"))
+    srv = make_server()
+    log("pineacam tools 监听 http://%s:%d  token=%s" % (HOST, PORT, "有" if TOKEN else "无"))
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        srv.agv.close()
         srv.server_close()
 
 

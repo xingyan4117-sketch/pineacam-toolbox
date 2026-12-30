@@ -52,7 +52,16 @@ def main():
     ap.add_argument("--config", default="/root/o5_config.json")
     ap.add_argument("--snippet", required=True)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--replace-http-tools", action="store_true",
+                    help="仅保留片段中的 HTTP 工具，同名时最后一项生效")
     args = ap.parse_args()
+
+    snippet = load(args.snippet)
+    incoming = (snippet.get("tools", {}).get("custom", {}) or {}).get("http")
+    if args.replace_http_tools and (not isinstance(incoming, list) or any(
+            not isinstance(item, dict) or not isinstance(item.get("name"), str)
+            or not item["name"].strip() for item in incoming)):
+        ap.error("替换需要明确的 tools.custom.http 列表，且每项必须有名称")
 
     example = os.path.join(args.app_dir, "config.example.json")
     created = False
@@ -70,11 +79,16 @@ def main():
     else:
         cfg = load(args.config)
 
-    snippet = load(args.snippet)
-    incoming = (snippet.get("tools", {}).get("custom", {}) or {}).get("http", [])
     tools = cfg.setdefault("tools", {})
     custom = tools.setdefault("custom", {})
-    merged, added, updated = merge_http(custom.get("http"), incoming)
+    existing = custom.get("http")
+    if args.replace_http_tools:
+        existing_names = {item.get("name") for item in existing or [] if isinstance(item, dict)}
+        merged, _, _ = merge_http([], incoming)
+        added = [t["name"] for t in merged if t["name"] not in existing_names]
+        updated = [t["name"] for t in merged if t["name"] in existing_names]
+    else:
+        merged, added, updated = merge_http(existing, incoming)
     custom["http"] = merged
 
     if args.dry_run:

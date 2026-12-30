@@ -3,20 +3,21 @@
     "custom": {
       "http": [
         {
-          "name": "set_servo",
-          "description": "把板子上的舵机转到指定角度（0-180 度）。用户说转多少度就转多少度。",
-          "url": "http://127.0.0.1:8000/servo",
+          "name": "agv_command",
+          "description": "发送一帧 PineCAM-AGV v1 DRAFT（项目草案）：前进、后退、左转、右转、停止或急停。transport_ok 只说明本机写入，peer_ack 为 null 时无回执，不能声称 MC02 已接收或车辆已动作。",
+          "url": "http://127.0.0.1:8000/agv/command",
           "parameters": {
             "type": "object",
             "properties": {
-              "angle": {"type": "integer", "minimum": 0, "maximum": 180}
+              "action": {"type": "string", "enum": ["forward", "backward", "left", "right", "stop", "estop"]}
             },
-            "required": ["angle"]
+            "required": ["action"],
+            "additionalProperties": false
           },
           "foreground": true,
           "background": false,
-          "timeoutSeconds": 10,
-          "maxResultChars": 200
+          "timeoutSeconds": 2,
+          "maxResultChars": 2048
         },
         {
           "name": "take_photo",

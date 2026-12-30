@@ -1,0 +1,17 @@
+b38c86fade0bbeb688210edefb45f114d50671f13afec7fa9d55992bbd9713fb  main.py
+-- [I] [Maix Comm Protocol] auto set pinmap A21 to UART4_TX for uart4
+-- [I] [Maix Comm Protocol] auto set pinmap A22 to UART4_RX for uart4
+-- [I] [Maix Comm Protocol] listening on uart port: uart4(/dev/ttyS4)
+-- [I] [Maix Comm Protocol] exit...
+-- [I] [Maix Comm Protocol] exit success
+-- [I] read key thread exit
+/maixapp/apps/toolbox_console/main.py
+toolbox_console
+
+Wed Dec 30 22:01:52 CST 2026
+active
+active
+   5063       1 /maixapp/apps/launcher/launcher_daemon
+   5064    5063 python3 /maixapp/apps/toolbox_console/main.py
+4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR
+{"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": null, "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "timestamp": 1798639312.2652295, "uart_open": false, "tx_frames": 0, "rx_bytes": 0, "last_tx_hex": "", "last_rx_hex": "", "last_action": null, "error": null}

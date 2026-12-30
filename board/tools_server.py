@@ -77,6 +77,9 @@ class PosixPort:
         os.close(self.fd)
 
 
+STOP_PERMIT = "/run/pineacam-stop-once"
+
+
 class AgvLink:
     """One owner per HTTPServer. Test injection is never selected by configuration."""
 
@@ -145,6 +148,14 @@ class AgvLink:
             raise ValueError("请求体必须且只能包含 action")
         action = body["action"]
         frame = agv_protocol.frame_for_action(action, self.seq)
+        if self.backend == "posix-termios":
+            if action != "stop":
+                raise PermissionError("Bench: only stop is allowed")
+            # Atomically consume the operator's single-use permit even on open/write failure.
+            try:
+                os.rmdir(STOP_PERMIT)
+            except OSError as exc:
+                raise PermissionError("Bench locked: no single-use stop permit") from exc
         wire, frame_hex = frame.encode()
         self.seq = agv_protocol.next_seq(self.seq)
         event = dict(self.evidence(), ts=time.time(), action=action, seq=frame.seq, type=frame.type,
@@ -328,6 +339,8 @@ class Handler(BaseHTTPRequestHandler):
             link = self.server.agv
             try:
                 result = link.command(body)
+            except PermissionError as exc:
+                return self._error(403, str(exc))
             except ValueError as exc:
                 return self._error(400, str(exc))
             log("%s %s #%d %s" % (path, result["action"], result["seq"], result["error"] or link.backend))

@@ -24,6 +24,23 @@ class ConsoleTest(unittest.TestCase):
         self.assertEqual(console.spaced_hex("AA00FF", 2), "AA 00 ...")
         self.assertEqual(len(console.spaced_hex("A5" * 17).split()), 17)
 
+    def test_device_path_has_one_leading_slash(self):
+        state = dict(uart_id=4, device="/dev/ttyS4", uart_open=True)
+        self.assertTrue(console.link_label(state, "").startswith("UART4 /dev/ttyS4 "))
+
+    def test_idle_status_and_stop_errors_never_queue_another_stop(self):
+        for job in ("status", "stop"):
+            pad = console.Controls()
+            if job == "stop":
+                pad.touch(220, 260, True, 0)
+            def fail(action):
+                pad.finish()
+                raise TimeoutError("timeout")
+            with patch.object(console, "request_agv", side_effect=fail) as request:
+                pad.run()
+            request.assert_called_once_with(job)
+            self.assertIn("timeout", pad.fault)
+
     def test_button_centers_and_gaps(self):
         for x, y, expected in ((220, 180, "forward"), (220, 330, "backward"),
                                (80, 260, "left"), (360, 260, "right"),

@@ -62,7 +62,7 @@ class Offline(unittest.TestCase):
             with patch.dict(os.environ, {'AGV_UART_PORT':n}, clear=True):
                 state = server.AgvLink().status()
                 self.assertEqual(state['rx_function'], 'UART'+n+'_RX')
-                self.assertIn('UART'+n+' / /dev/ttyS'+n, ui.link_label(state,''))
+                self.assertIn('UART'+n+' /dev/ttyS'+n, ui.link_label(state,''))
 
     def test_posix_no_device(self):
         f = Mock(LOCK_NB=1, LOCK_EX=2)

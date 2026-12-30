@@ -39,6 +39,20 @@ class RecordingTransport:
 
 
 class ServerTest(unittest.TestCase):
+    def test_real_backend_consumes_one_permit_even_on_failure(self):
+        permit = self.log.parent.parent / "once"
+        self.server.agv = tools_server.AgvLink()
+        with patch.object(tools_server, "STOP_PERMIT", str(permit)), patch.object(
+                tools_server, "PosixPort", side_effect=OSError("busy")) as port:
+            self.request("/agv/command", {"action": "stop"}, status=403)
+            permit.mkdir()
+            for action in ("left", "right", "forward", "backward", "estop"):
+                self.request("/agv/command", {"action": action}, status=403)
+            port.assert_not_called()
+            self.request("/agv/command", {"action": "stop"}, status=503)
+            self.request("/agv/command", {"action": "stop"}, status=403)
+            port.assert_called_once_with("/dev/ttyS4")
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory(dir=ROOT)
         self.addCleanup(folder.cleanup)

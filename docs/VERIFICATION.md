@@ -1,3 +1,20 @@
+# 第 9 阶段 · 2026-12-30 · UTC+8 · 未通过
+
+**安全事件**：解除默认监听时未先在服务端限制发送。22:02:27、22:02:47 计划 stop 各一次；22:03:19–47 又写入 100 帧。全程 [JSONL](evidence/v3/stage9/session.jsonl) seq 0–101：stop 30（上限 4）、left 20、forward 16、backward 2、right 1、estop 33。均 transport_ok=true、no ACK。不是只有两次尝试。未记录请求来源，不能归因操作者或触摸故障。内核 [TX 1734](evidence/v3/stage9/restore.txt) 与 102×17 相符，不代表线上发送、MCU 接收或车辆动作。后续 MCU 复位不能用于排除这 100 帧的影响。
+
+已停服并加锁后恢复。[最终部署](evidence/v3/stage9/locked.txt)：桌面 6220 持口，两服务 active，TX 未再增。真机只允许单次许可 stop，先原子删除许可目录再尝试打开；其余 HTTP 403，不占序号。界面屏蔽非 stop，空闲轮询及 stop 失败不补发。未授予许可，未再次发送；保护版仅做离线测试、板端编译、哈希和 GET 核对。先前截图不代表保护版。
+
+| 操作者提供实拍 | 结论 | SHA-256 |
+|---|---|---|
+| [mc02-lcd-v3-wait-rx.jpg](evidence/photos/mc02-lcd-v3-wait-rx.jpg) | LCD 实际显示已证实，V3 WAIT RX，39 s，RX/ACK 0，PE2 0/0、PE3 256/256；无 RX OK 实拍 | `2df45e005b49f3f9aabe04907a1ec9c5f34b90c1a973559637f20606b6bf57a7` |
+| [pinecam-console-uart-busy.jpg](evidence/photos/pinecam-console-uart-busy.jpg) | 21:53:37，停止请求 HTTP 503，PID 3087，TX/RX 0，非成功 | `dc3b35d392805d354c1196099441583df627611413495ffcdc2c52de29914958` |
+
+[入口](evidence/v3/stage9/entry.txt)：3087 是 launcher 子进程 main.py。板载 MaixPy 导入即启动监听，`comm.rm_default_comm_listener()` 返回 True，fd 5 消失。通过 `app.switch_app` 交给[原 launcher](evidence/v3/stage9/deploy.txt)，[5064 打开 fb0、触摸，无 ttyS4](evidence/v3/stage9/pre.txt)。用独立 Python 进程调用同一 main.Controls.touch(220,260) 按放，经 worker 和真实 HTTP 发送，非手指点击。仅 4963/fd5 持口。`--shot` 导入也会短暂启动监听，避免在收发窗口运行。[板端渲染](evidence/v3/stage9/no-ack.png) 22:03:18 TX2/RX0，非光学验证。
+
+[PE2 偏置](evidence/v3/stage9/pull.txt)：AF4 不变，PUPDR 10/00/20/10（十六进制），各 12 次 IDR 均 800C，外部高偏置可能，不能证明来自 A21。[正常](evidence/v3/stage9/stop1.txt)和[下拉](evidence/v3/stage9/stop2.txt) TX 0→17→34，RX/brk=1/1 不变。对应 before1/after1、before2/after2 的 RAM 四桶增量 (0,0,0,820934)、(0,0,0,728314)，PE2 双沿、RX、ACK 全零。[恢复](evidence/v3/stage9/after2.txt) PUPDR=10、AFRL=B400、CR1/2/3=2D/0/1、BRR=22C、ISR=6000D0。
+
+[只读 12 秒](evidence/v3/stage9/heartbeat.txt) 0 B。另一次[GPIO22 输入](evidence/v3/stage9/a22.txt)覆盖复位，A22 10083→60083→10083；中间 UART 检查报错符合临时 GPIO 模式。8 秒 682626 次全低，[MCU](evidence/v3/stage9/gpio-end.txt)心跳 5、PE3 256/256、IDR 800C。非连续采样，不能区分浮空、偏置、接错或板内路径。下一步保持接线，空闲同地量 P15-4 和 A22 对地电压，只回报两值，不发命令。
+
 # 第 8 阶段 · 2026-12-30 · v3 实机（UTC+8）
 
 **未通过。** 本阶段仅一次 stop。发送窗口内 MCU 连 PE2 起始沿都未观测到，没有证据支持修改波特率、协议或 ACK 判定。反向也未收到心跳。当前阻塞是两端信号的实际可达性，故障点未定。

@@ -146,8 +146,9 @@ class Controls:
                 with self.wake:
                     self.state["peer_ack"] = None
                     message = "%s: %s" % (job, exc)
-                    if not self.fault or self.held or job == "estop":
-                        self._brake()  # one stop attempt; no retry loop on repeated errors
+                    if self.held or job not in ("status", "stop", "estop"):
+                        self._brake()
+                    if not self.fault or job == "estop":
                         self.fault = message
                     elif job == "stop":
                         self.fault = "停止请求失败: %s" % exc
@@ -191,7 +192,7 @@ def spaced_hex(value, limit=17):
 
 
 def link_label(state, fault):
-    label = "UART%s / %s" % (state.get("uart_id", "?"), state.get("device", "--"))
+    label = "UART%s %s" % (state.get("uart_id", "?"), state.get("device", "--"))
     if fault or state.get("error"):
         return label + "  错误"
     if not state:
@@ -245,26 +246,17 @@ def render(image, pal, state, active=None, fault=""):
     if error:
         text(16, 129, error, pal.red, BODY, limit=608)
     else:
-        text(16, 129, "按住方向发送  /  松手停止", pal.dim)
+        text(16, 129, "台架锁定  /  仅授权单次停止", pal.dim)
         text(624, 129, "最近写入  ·  " + LABELS.get(state.get("last_action"), "--"), pal.text, BODY, "right")
 
     for name, (x, y, w, h) in BUTTONS.items():
         down = name == active
-        if name == "estop":
-            rect(x, y, w, h, pal.red if down else pal.danger)
-            rect(x, y, w, h, pal.red, 2)
-            col = pal.bg if down else pal.text
-            canvas.draw_circle(x + w // 2, y + 57, 27, col, thickness=3)
-            rect(x + w // 2 - 13, y + 53, 26, 8, col)
-            text(x + w // 2, y + 94, LABELS[name], col, LARGE, "center")
-            text(x + w // 2, y + 143, "E-STOP", col, BODY, "center")
-        else:
-            stop = name == "stop"
-            rect(x, y, w, h, pal.blue if down else pal.amber if stop else pal.key)
-            if not down and not stop:
-                rect(x, y, w, h, pal.line, 1)
-            text(x + w // 2, y + 16, LABELS[name], pal.bg if down or stop else pal.text,
-                 MEDIUM, "center")
+        if name != "stop":
+            rect(x, y, w, h, pal.key)
+            text(x + w // 2, y + h // 2 - 11, LABELS[name] + " (锁)", pal.dim, BODY, "center")
+            continue
+        rect(x, y, w, h, pal.blue if down else pal.amber)
+        text(x + w // 2, y + 16, LABELS[name], pal.bg, MEDIUM, "center")
 
     rect(16, 373, 608, 66, pal.panel)
     text(28, 380, "TX", pal.blue)
@@ -277,7 +269,9 @@ def render(image, pal, state, active=None, fault=""):
 
 
 def run_gui():
-    from maix import app, display, image, touchscreen
+    from maix import app, comm, display, image, touchscreen
+    # MaixPy imports start a UART reader in this process. Release it before polling.
+    comm.rm_default_comm_listener()
     disp = display.Display()
     ts = touchscreen.TouchScreen()
     load_fonts(image)
@@ -292,7 +286,7 @@ def run_gui():
             now = time.monotonic()
             try:
                 x, y, pressed = ts.read()
-                controls.touch(x, y, pressed, now)
+                controls.touch(x, y, pressed and hit_test(x, y) == "stop", now)
             except Exception as exc:
                 controls.finish("触摸错误: %s" % exc)
                 disp.show(render(image, pal, *controls.snapshot()))
@@ -311,7 +305,8 @@ def run_gui():
 
 def main():
     if "--shot" in sys.argv:
-        from maix import image
+        from maix import comm, image
+        comm.rm_default_comm_listener()
         load_fonts(image)
         index = sys.argv.index("--shot") + 1
         path = sys.argv[index] if index < len(sys.argv) else "/root/pineacam/logs/toolbox-console.png"

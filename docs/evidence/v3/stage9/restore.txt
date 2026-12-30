@@ -1,0 +1,12 @@
+A21 0x02302090=0x00010003 mux[18:16]=1 UART4_TX expects 1
+A22 0x0230209C=0x00010083 mux[18:16]=1 UART4_RX expects 1
+Wed Dec 30 22:05:02 CST 2026
+active
+active
+   6218       1 /maixapp/apps/launcher/launcher_daemon
+   6220    6218 /maixapp/apps/launcher/launcher daemon
+lrwx------ 1 root             root             64 Dec 30 22:05 /proc/6220/fd/4 -> /dev/ttyS4
+4: uart:16550A mmio:0x06081000 irq:9 tx:1734 rx:1 brk:1 RTS|CTS|DTR
+{"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": null, "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "timestamp": 1798639502.8835418, "uart_open": false, "tx_frames": 0, "rx_bytes": 0, "last_tx_hex": "", "last_rx_hex": "", "last_action": null, "error": null}
+{"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": "no ACK", "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "ts": 1798639427.5707724, "action": "estop", "seq": 100, "type": 4, "frame_hex": "A55A01640400000000000000030002C05A", "sent_hex": "A55A01640400000000000000030002C05A", "transport_ok": true, "rx_hex": "", "error": null}
+{"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": "no ACK", "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "ts": 1798639427.79448, "action": "estop", "seq": 101, "type": 4, "frame_hex": "A55A0165040000000000000003004B185A", "sent_hex": "A55A0165040000000000000003004B185A", "transport_ok": true, "rx_hex": "", "error": null}

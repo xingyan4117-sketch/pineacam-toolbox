@@ -1,0 +1,40 @@
+21: 4800000.gpio GPIOS [21 - 21] PINS [92 - 92]
+22: 4800000.gpio GPIOS [22 - 22] PINS [93 - 93]
+-- [I] [Maix Comm Protocol] auto set pinmap A21 to UART4_TX for uart4
+-- [I] [Maix Comm Protocol] auto set pinmap A22 to UART4_RX for uart4
+-- [I] [Maix Comm Protocol] listening on uart port: uart4(/dev/ttyS4)
+-- [I] [Maix Comm Protocol] exit...
+-- [I] [Maix Comm Protocol] exit success
+['GPIOA22', 'UART4_RX']
+direction in
+
+A21 0x02302090=0x00010003 mux[18:16]=1 UART4_TX expects 1
+A22 0x0230209C=0x00060083 mux[18:16]=6 UART4_RX expects 1
+Traceback (most recent call last):
+  File "/tmp/s9mux.py", line 34, in <module>
+    inspect_mux(parser.parse_args().compare)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/s9mux.py", line 28, in inspect_mux
+    raise RuntimeError(f'not set to UART4: {mismatches}')
+RuntimeError: not set to UART4: ['A22']
+READY 2026-12-30 22:04:25.767177
+2026-12-30 22:04:26.267408 low high [40181, 0] changes 0
+2026-12-30 22:04:26.767680 low high [42597, 0] changes 0
+2026-12-30 22:04:27.267940 low high [42854, 0] changes 0
+2026-12-30 22:04:27.768251 low high [42774, 0] changes 0
+2026-12-30 22:04:28.268497 low high [42828, 0] changes 0
+2026-12-30 22:04:28.768742 low high [42762, 0] changes 0
+2026-12-30 22:04:29.268977 low high [42825, 0] changes 0
+2026-12-30 22:04:29.769221 low high [42897, 0] changes 0
+2026-12-30 22:04:30.269461 low high [42750, 0] changes 0
+2026-12-30 22:04:30.769707 low high [42842, 0] changes 0
+2026-12-30 22:04:31.269956 low high [42851, 0] changes 0
+2026-12-30 22:04:31.770211 low high [42936, 0] changes 0
+2026-12-30 22:04:32.270443 low high [42977, 0] changes 0
+2026-12-30 22:04:32.770681 low high [42920, 0] changes 0
+2026-12-30 22:04:33.270917 low high [42719, 0] changes 0
+2026-12-30 22:04:33.771174 low high [42913, 0] changes 0
+A21 0x02302090=0x00010003 mux[18:16]=1 UART4_TX expects 1
+A22 0x0230209C=0x00010083 mux[18:16]=1 UART4_RX expects 1
+A21 0x02302090=0x00010003 mux[18:16]=1 UART4_TX expects 1
+A22 0x0230209C=0x00010083 mux[18:16]=1 UART4_RX expects 1

@@ -1,5 +1,7 @@
 # MC02 BENCH v3 · STM32H723VGTx · 2026-12-30
 
+**第 9 阶段**：沿用 v3，未重刷。操作者[实拍 WAIT RX](../../docs/evidence/photos/mc02-lcd-v3-wait-rx.jpg)，无成功照片。运行中 DAP 仅改 GPIOE PUPDR[5:4]，01→00→10→01 均读 IDR=800C；第二次计划 stop 保持 10，PE2 F/R=0/0，已恢复 01、AF4。PE3 心跳 F/R=256/256 时 A22 GPIO 采样全低。另有越界串口写入，见[第 9 阶段事件](../../docs/VERIFICATION.md)。
+
 **第 8 阶段已上板。** [重建](../../docs/evidence/v3/stage8/rebuild.txt)与第 7 阶段 AXF、HEX 一致。[整片回读](../../docs/evidence/v3/stage8/compare.txt)通过。5 条启动串对应 PE3 F/R=256/256；唯一一次 stop 前后 PE2 F/R=0/0。LCD RAM 为 `AGV BENCH V3 / WAIT RX`，刷新 126→131，fault=0；面板实拍待操作者。见[前](../../docs/evidence/v3/stage8/pre.txt)、[后](../../docs/evidence/v3/stage8/post.txt)快照。
 
 [构建、向量、源文件和哈希](../../docs/evidence/v3/build.txt) · [寄存器与验收状态](../../docs/VERIFICATION.md) · [资料索引](../../docs/evidence/v3/sources.txt)。构建方法沿用下面 v2 的隔离副本与厂商 LCD 例程，日志文件名改用 `build-v3.log`。Keil ArmClang 6.24，0 错误、0 警告；Code 7792、RO 5508、RW 4、ZI 27892；RAM 区 0x6cf8 / 0x20000。Intel HEX 连续 13,312 B，0x08000000–0x080033ff；IRQ 8/9/156 的三个向量均与本次 map 一致。只链接启动、SystemInit、bench、protocol、display。协议和停止判定未改，FDCAN 只剩启动弱入口。

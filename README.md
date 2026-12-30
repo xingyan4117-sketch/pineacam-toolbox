@@ -1,5 +1,9 @@
 # PineCAM Toolbox · AGV 串口控制台
 
+**第 9 阶段 · 2026-12-30：未通过，真机发送已锁定。** 计划内两次 stop 后出现额外 100 帧，本阶段实际写入 30 stop、39 方向、33 estop，违反台架限制，全部无 ACK。[完整事件及诊断](docs/VERIFICATION.md) · [原始日志](docs/evidence/v3/stage9/session.jsonl)。操作者提供实拍：[MC02 LCD 可读，WAIT RX](docs/evidence/photos/mc02-lcd-v3-wait-rx.jpg) · [PineCAM 503 占用，未发送](docs/evidence/photos/pinecam-console-uart-busy.jpg)。
+
+**桌面入口**：在 launcher 打开 `toolbox_console`。控制台导入 MaixPy 后移除自身默认通信监听；桌面空闲时 launcher 持串口属正常。打开控制台后状态轮询不打开串口，首次获准写入才打开。若仍报 503，核查持有者，不要并用相机或另开 MaixPy。已验证 [锁定前的板端渲染](docs/evidence/v3/stage9/no-ack.png)，只是本机已打开。最终保护版方向和急停均禁用，不能用于车辆。现阶段只看状态，勿发命令。
+
 **第 8 阶段 · 2026-12-30：v3 已烧录，整片回读一致。端到端未通过。** 新增 1/4 次 stop，ttyS4 TX +17、RX +0，PE2 无边沿，MCU 未收帧。反向 PE3 心跳升降沿各 256 次，PineCAM 收到 0 B。两服务已恢复。下一步同步测接口两端波形。[实测与阻塞](docs/VERIFICATION.md) · [原始记录](docs/evidence/v3/stage8/)
 
 **第 7 阶段 · 2026-12-30：门禁未通过，台架中断。** 已实读两端启动基线；MCU 时钟、BRR 和 PE2/PE3 方向与设计相符。Horco 被移除且 .35 SSH 超时，新增 stop **0 次**。BENCH v3 已离线重建，加入 PE2/3 双沿、IDR 采样和 LCD 实时诊断，未烧录。待恢复原台架后实测；目前不能断定硬件故障或要求换线。[证据与未测项](docs/VERIFICATION.md) · [构建与哈希](docs/evidence/v3/build.txt) · [资料核对](docs/evidence/v3/sources.txt)。
@@ -56,7 +60,7 @@ A5 5A 01 00 01 96 00 00 00 00 00 00 06 00 AB F4 5A
 本机完整写入后分段等待最多约 80 ms，每次最多 20 ms，累计最多 64 字节；收足即校验，超长整段拒绝。只接受严格 12 字节、头尾/版本/CRC/本次序号/动作状态匹配、计数大于上次（初值 0）的 00 或 03。计数回退或回卷不自动重建基线。`peer_received=true` 仅代表通过校验；`peer_ack.acceptance` 只有 00 为 true。其他情况两字段为 null，`ack_error` 记录原因，`rx_raw` 保留本次原始十六进制，迟到片段只更新 `last_rx_hex`。`wire_tx`、`vehicle_motion` 恒为 null。
 
 单线程服务仅监听 127.0.0.1，首次合法命令按需打开 `posix-termios`。状态与 JSONL 包含 uart_id、设备、引脚、功能、格式、波特率、后端和回执字段。
-- `POST /agv/command` 只接受形如 `{"action":"forward"}` 的 JSON 对象。每次只尝试一帧；合法请求按进程内 seq 递增，失败也占号。坏请求 HTTP 400，不占号、不写串口。打开、短写、读取或日志失败返回 HTTP 503 和 `error`。
+- `POST /agv/command` 只接受形如 `{"action":"forward"}` 的 JSON 对象。下文帧、序号和日志规则仅适用于通过台架许可的请求。每次只尝试一帧；获准请求按进程内 seq 递增，失败也占号。坏请求 HTTP 400，不占号、不写串口。打开、短写、读取或日志失败返回 HTTP 503 和 `error`。
 - `GET /agv/status` 不打开串口，不发送帧；已打开时非阻塞收取迟到字节。返回 `uart_open`、`device`、`baud`、`format`、`flow_control`、`tx_pin`、`rx_pin`、`tx_frames`、`rx_bytes`、`last_tx_hex`、`last_rx_hex`、`last_action`、`timestamp`、`error`。计数自本进程启动起算；最近动作和 TX 仅更新于完整写入，RX 保留最近非空原始片段。
 - 两者都标识 `protocol`、`protocol_label: "DRAFT"`、`backend`。`frame_hex` 是软件构帧；命令结果 `transport_ok=true`、`sent_hex` 和 `tx_frames` 只表示本机 `write()` 报告完整 17 字节。若随后读取失败，仍保留写入结果并报错。
 - 每次合法尝试向 `/root/pineacam/logs/agv.log` 追加一行 JSON，包括 `ts`、`action`、`seq`、`type`、完整 `frame_hex`、`sent_hex`、`transport_ok`、`rx_hex`、`peer_ack`、`backend` 和 `error`。未完整写入时 `sent_hex` 为空。
@@ -65,7 +69,7 @@ A5 5A 01 00 01 96 00 00 00 00 00 00 06 00 AB F4 5A
 
 `app/toolbox_console/` 保留应用 ID `toolbox_console`。640×480 屏幕显示设备、波特率、本机开关状态、TX 帧数、RX 字节数、最近动作和原始十六进制片段。`NO PEER ACK` 表示没有可验证的回执。`--shot` 仅查询状态并用 MaixPy 渲染，历史 UART2 见[真机截图](docs/console.png)。
 
-方向键按住约每 150 ms 请求一帧，松手或滑出立即请求 `stop`。短按不排队补发方向。`estop` 覆盖待发的普通停止；采样中断 300 ms、持有方向时退出或 HTTP 失败也会尝试停止并取消续发。触摸和 HTTP 分线程，单次 HTTP 超时设为 200 ms，状态约每秒查询。已发出的请求无法撤回，超时也无法保证停止帧送达。此界面没有实车制动保证。
+真机 `/agv/command` 默认 HTTP 403。仅在后续另获授权的隔离台架上，由管理员以空目录 `/run/pineacam-stop-once` 授予一次 stop，任一客户端可消耗，不能保证请求来源。用后或开口失败均不重试；未用时须撤销。当前无许可。
 
 `board/o5_tools_snippet.json` 声明前台 `agv_command`（只发一帧，不自动续发）、`take_photo`（`POST /photo`，按需打开相机）和后台 `get_board_status`（`POST /sysinfo`）。`GET /health` 只检查进程。部署时，`tools_server.py` 与 `agv_protocol.py` 必须同目录；`board/install_tools.sh` 管理服务。退出 Harness 后再用 `board/merge_o5_config.py` 合并工具声明，先备份并核对已有配置：默认保留其他名称的声明。显式传入 `--replace-http-tools` 时仅保留片段的 HTTP 列表，按首次出现顺序去重，同名以最后一项为准。先用 `--dry-run` 核对；明确的空列表会清空 HTTP 工具。
 

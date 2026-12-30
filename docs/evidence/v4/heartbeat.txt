@@ -1,0 +1,30 @@
+2026-12-30T22:57:22+08:00
+maixcam2-943c
+10.9.64.1 10.9.65.1 192.168.137.35
+active
+inactive
+MainPID=2137
+ActiveEnterTimestamp=Wed 2026-12-30 22:27:34 CST
+5317bfbf3f7c626e433a8653ed1fac03165ae13e0ee84b0ee66f00d5827eb5b8  /root/pineacam/bin/tools_server.py
+2f393bc2a6b56a49a30fd111322a27db6a85f92d15c4c478acac38001ea56929  /root/pineacam/bin/agv_protocol.py
+c4d57221349c3297153f23d50197cea07648306866e26e8a15901ef8c4211438  /maixapp/apps/toolbox_console/main.py
+free
+4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR
+locked
+{"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": null, "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "timestamp": 1798642642.949393, "uart_open": false, "tx_frames": 0, "rx_bytes": 0, "last_tx_hex": "", "last_rx_hex": "", "last_action": null, "error": null}
+   401 273123 /root/pineacam/logs/agv.log
+2026-12-30T22:57:23.551050+08:00 4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR
+2026-12-30T22:57:23.634823+08:00 holders []
+2026-12-30T22:57:23.636067+08:00 4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:1 brk:1 RTS|CTS|DTR
+2026-12-30T22:57:23.718711+08:00 holders ['/proc/7047/fd/3']
+2026-12-30T22:57:23.719164+08:00 READY O_RDONLY 115200 8N1 [0, 0, 6322, 0, 4098, 4098]
+2026-12-30T22:57:24.981623+08:00 16 4147565F42454E43485F56335F310D0A b'AGV_BENCH_V3_1\r\n'
+2026-12-30T22:57:25.429892+08:00 16 4147565F42454E43485F56335F320D0A b'AGV_BENCH_V3_2\r\n'
+2026-12-30T22:57:25.878551+08:00 16 4147565F42454E43485F56335F330D0A b'AGV_BENCH_V3_3\r\n'
+2026-12-30T22:57:26.327649+08:00 16 4147565F42454E43485F56335F340D0A b'AGV_BENCH_V3_4\r\n'
+2026-12-30T22:57:26.776835+08:00 16 4147565F42454E43485F56335F350D0A b'AGV_BENCH_V3_5\r\n'
+2026-12-30T22:57:39.726343+08:00 total 80 hex 4147565F42454E43485F56335F310D0A4147565F42454E43485F56335F320D0A4147565F42454E43485F56335F330D0A4147565F42454E43485F56335F340D0A4147565F42454E43485F56335F350D0A ascii b'AGV_BENCH_V3_1\r\nAGV_BENCH_V3_2\r\nAGV_BENCH_V3_3\r\nAGV_BENCH_V3_4\r\nAGV_BENCH_V3_5\r\n'
+2026-12-30T22:57:39.727238+08:00 4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:81 brk:1 RTS|CTS|DTR
+2026-12-30T22:57:39.809498+08:00 holders ['/proc/7047/fd/3']
+2026-12-30T22:57:39.810519+08:00 4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:81 brk:1 RTS|CTS|DTR
+2026-12-30T22:57:39.892475+08:00 holders []

@@ -1,0 +1,33 @@
+{
+  "agv_ack_tx": 0,
+  "agv_heartbeat_tx": 0,
+  "agv_idr_samples": "00000000000000000000000000000000",
+  "agv_last_frame": "0000000000000000000000000000000000",
+  "agv_last_seq": 0,
+  "agv_last_status": 0,
+  "agv_lcd_bytes": 0,
+  "agv_lcd_fault": 0,
+  "agv_lcd_max_line_ms": 0,
+  "agv_lcd_ms": 0,
+  "agv_lcd_ready": 0,
+  "agv_lcd_text": [
+    ""
+  ],
+  "agv_lcd_updates": 0,
+  "agv_pe2_edge_ms": 0,
+  "agv_pe2_falls": 0,
+  "agv_pe2_rises": 0,
+  "agv_pe3_edge_ms": 0,
+  "agv_pe3_falls": 0,
+  "agv_pe3_rises": 0,
+  "agv_rx_accepted": 0,
+  "agv_rx_bytes": 0,
+  "agv_rx_crc_err": 0,
+  "agv_rx_format_err": 0,
+  "agv_rx_frames_valid": 0,
+  "agv_rx_overrun": 0,
+  "agv_rx_rejected": 0,
+  "agv_tx_timeout": 0,
+  "agv_uart_error_flags": 0,
+  "agv_uart_last_isr": 0
+}

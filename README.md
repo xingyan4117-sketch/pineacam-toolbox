@@ -1,5 +1,9 @@
 # PineCAM Toolbox · AGV 串口控制台
 
+**第 10 阶段 · 2026-12-30 换线后：MC02 → PineCAM 启动心跳通过，反向 stop 未到达，端到端仍阻塞。** [实收 5 条、80 B](docs/evidence/v4/heartbeat.txt)。两次单次许可 stop（seq 0、1）均无 ACK，ttyS4 TX +34、RX +0，PE2 双沿及 MCU RX 均为 0。已恢复服务和默认锁定。[本轮验证及下一步](docs/VERIFICATION.md) · [全部记录](docs/evidence/v4/)。无电机、无动力，车辆动作未验证。
+
+换线前历史证据：[PineCAM 403 锁定，TX/RX 0](docs/evidence/photos/pinecam-console-locked-403.jpg) · [MC02 73 s WAIT RX](docs/evidence/photos/mc02-lcd-v3-wait-rx-73s.jpg)。以下阶段均为历史记录。
+
 **第 9 阶段 · 2026-12-30：未通过，真机发送已锁定。** 计划内两次 stop 后出现额外 100 帧，本阶段实际写入 30 stop、39 方向、33 estop，违反台架限制，全部无 ACK。[完整事件及诊断](docs/VERIFICATION.md) · [原始日志](docs/evidence/v3/stage9/session.jsonl)。操作者提供实拍：[MC02 LCD 可读，WAIT RX](docs/evidence/photos/mc02-lcd-v3-wait-rx.jpg) · [PineCAM 503 占用，未发送](docs/evidence/photos/pinecam-console-uart-busy.jpg)。
 
 **桌面入口**：在 launcher 打开 `toolbox_console`。控制台导入 MaixPy 后移除自身默认通信监听；桌面空闲时 launcher 持串口属正常。打开控制台后状态轮询不打开串口，首次获准写入才打开。若仍报 503，核查持有者，不要并用相机或另开 MaixPy。已验证 [锁定前的板端渲染](docs/evidence/v3/stage9/no-ack.png)，只是本机已打开。最终保护版方向和急停均禁用，不能用于车辆。现阶段只看状态，勿发命令。

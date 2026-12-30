@@ -1,3 +1,25 @@
+# 第 10 阶段 · 2026-12-30 · UTC+8 · 换线后仅启动心跳通过
+
+操作者已换线。`v4` 是证据目录，固件仍是 BENCH v3。基于 `63b4138`，无烧录或擦写。[SSH 实机](evidence/v4/entry.txt) 192.168.137.35，沿用已知主机密钥；服务和 UI 与提交哈希一致，协议文件统一 LF 后一致。Horco CMSIS-DAP v2 `507211265640`，[SWD](evidence/v4/baseline.txt) DPIDR 0x6ba02477，ID 0x10016483，1024 KiB。RAM 按 [v3 map](evidence/v3/build.txt) 小端解码，原始字保留在同名无 `-decoded` 后缀文件。
+
+**MC02 → PineCAM。** 暂停 launcher，GET 状态未开口。`capture_uart4.py` 只读 raw 115200 8N1，窗口延至 16 s，独占就绪后 [reset run](evidence/v4/reset.txt)。[原始分段、hex 和 ASCII](evidence/v4/heartbeat.txt)：`AGV_BENCH_V3_1` 至 `AGV_BENCH_V3_5`，每条 CR LF，共 80 B。ttyS4 TX 0→0、RX 1→81，brk 1 未增；[DAP](evidence/v4/pre1-decoded.txt) heartbeat_tx 5，PE3 降/升 256/256，与数据相符。启动串不计 ACK。[采集后](evidence/v4/paused.txt) 已无持有者。
+
+**PineCAM → MC02。** `posix-termios` UART4。每次先查无许可，再单独 mkdir `/run/pineacam-stop-once`，向板内 `/agv/command` POST stop；两次均确认目录已消耗。首次按需开口，此后仅工具服务 PID 2137 fd 5 持口。链接含完整 HTTP JSON、日志增量及内核快照。
+
+| 请求 | sent_hex | ttyS4 TX / RX | DAP |
+|---|---|---|---|
+| [seq 0](evidence/v4/stop1.txt) | `A55A0100010000000000000006006F425A` | 0→17 / 81→81 | [前](evidence/v4/pre1-decoded.txt) · [后](evidence/v4/post1-decoded.txt) |
+| [seq 1](evidence/v4/stop2.txt) | `A55A010101000000000000000600269A5A` | 17→34 / 81→81 | [前](evidence/v4/pre2-decoded.txt) · [后](evidence/v4/post2-decoded.txt) |
+
+均 HTTP 200、transport_ok=true，但 rx_raw 为空，peer_ack 和 peer_received 为 null，`no ACK`。[延后复读](evidence/v4/late-mcu-decoded.txt) PE2 降/升 0/0，PE3 256/256，RX 字节、valid、accepted、rejected、CRC、格式、overrun、UART 错误、ACK TX 全 0。last_frame 全零，seq/status 仍为初值 0，不能解释为接受。LCD RAM 仍是 WAIT RX；无本轮成功实拍，未替换 console.png。
+
+**收尾与事件教训。** 沿用第 9 阶段后的服务端拒绝策略；先隔离桌面，再逐次核对许可、持口者、日志与计数。HTTP 200 和内核 TX 不能证明 A21 有波形。[重启工具服务释放 fd 前](evidence/v4/late.txt) agv.log 401→403 行，仅新增两次 stop。[恢复](evidence/v4/restore.txt)及[静默复查](evidence/v4/quiet.txt)两服务 active，launcher 持口，许可不存在，TX/RX 34/81、日志 403 行未再增。未测电机、CAN、动力或车辆动作。后续另行授权后同步观察 A21 TX 与 PE2 RX 波形，先确认源端是否输出，再定位中间连接或接收端；现有数据不足以判定故障点。
+
+换线前操作者原图（只改文件名，SHA-256）：
+
+- [HTTP 403 Bench locked: no single-use stop permit，TX/RX 0](evidence/photos/pinecam-console-locked-403.jpg) `280765823020d9c234d8c46fc693e89bc4130c9f4d9544f92d590408b28ea39e`
+- [73 s WAIT RX，RX/ACK 0，PE2 0/0、PE3 256/256](evidence/photos/mc02-lcd-v3-wait-rx-73s.jpg) `8b83a3fdac69f0930903ec3107a013a40973257aa4001fdac1c71c984819d64d`
+
 # 第 9 阶段 · 2026-12-30 · UTC+8 · 未通过
 
 **安全事件**：解除默认监听时未先在服务端限制发送。22:02:27、22:02:47 计划 stop 各一次；22:03:19–47 又写入 100 帧。全程 [JSONL](evidence/v3/stage9/session.jsonl) seq 0–101：stop 30（上限 4）、left 20、forward 16、backward 2、right 1、estop 33。均 transport_ok=true、no ACK。不是只有两次尝试。未记录请求来源，不能归因操作者或触摸故障。内核 [TX 1734](evidence/v3/stage9/restore.txt) 与 102×17 相符，不代表线上发送、MCU 接收或车辆动作。后续 MCU 复位不能用于排除这 100 帧的影响。

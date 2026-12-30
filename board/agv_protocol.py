@@ -1,4 +1,4 @@
-"""PineCAM-AGV v1 DRAFT（项目草案）下行编码。没有已定义的上行帧或 ACK。"""
+"""PineCAM-AGV v1 DRAFT（项目草案）下行编码。上行使用 PineCAM-AGV ACK v1 DRAFT。"""
 import struct
 from dataclasses import dataclass
 
@@ -68,3 +68,27 @@ def frame_for_action(action: str, seq: int) -> Frame:
     if not isinstance(action, str) or action not in _ACTIONS:
         raise ValueError("action 仅支持 " + "/".join(_ACTIONS))
     return Frame(seq, **_ACTIONS[action])
+
+ACK_PROTOCOL = "PineCAM-AGV ACK v1 DRAFT"
+
+
+def parse_ack(raw, seq, previous, action):
+    if len(raw) != 12:
+        raise ValueError("no ACK" if not raw else "ACK length")
+    if raw[:2] != bytes.fromhex("5AA5") or raw[-1] != 0xA5:
+        raise ValueError("ACK framing")
+    version, echo, status, count, crc = struct.unpack("<BBBIH", raw[2:11])
+    if crc != crc16_ccitt_false(raw[2:9]):
+        raise ValueError("ACK CRC")
+    if version != VERSION or status not in range(4):
+        raise ValueError("ACK version/status")
+    if echo != seq:
+        raise ValueError("ACK seq")
+    if status in (1, 2):
+        raise ValueError("ACK invalid command status=%02X" % status)
+    if (status == 0) != (action == "stop"):
+        raise ValueError("ACK action/status mismatch")
+    if count <= previous:
+        raise ValueError("ACK stale count")
+    return dict(acceptance=status == 0, version=version, status=status, seq=echo,
+                rx_ok_count=count, raw_hex=raw.hex().upper())

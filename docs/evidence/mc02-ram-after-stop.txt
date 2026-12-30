@@ -1,0 +1,164 @@
+before
+2026-12-30T06:45:48.753944+00:00
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "adapter speed 1000; init; poll; echo [stm32h7x.cpu0 curstate]; echo [read_memory 0x24000060 8 56]; poll; echo [stm32h7x.cpu0 curstate]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : starting gdb server for stm32h7x.cpu0 on 3333
+Info : Listening on port 3333 for gdb connections
+running
+0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0
+running
+shutdown command invoked
+exit=0
+0x24000060 agv_ack_tx = 0
+0x24000064 agv_last_frame = 0000000000000000000000000000000000
+0x24000075 agv_last_seq = 0
+0x24000076 agv_last_status = 0
+0x24000078 agv_rx_accepted = 0
+0x2400007c agv_rx_bytes = 0
+0x24000080 agv_rx_crc_err = 0
+0x24000084 agv_rx_format_err = 0
+0x24000088 agv_rx_frames_valid = 0
+0x2400008c agv_rx_overrun = 0
+0x24000090 agv_rx_rejected = 0
+0x24000094 agv_tx_timeout = 0
+
+after-stop
+2026-12-30T06:45:50.704079+00:00
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "adapter speed 1000; init; poll; echo [stm32h7x.cpu0 curstate]; echo [read_memory 0x24000060 8 56]; poll; echo [stm32h7x.cpu0 curstate]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : starting gdb server for stm32h7x.cpu0 on 3333
+Info : Listening on port 3333 for gdb connections
+running
+0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0
+running
+shutdown command invoked
+exit=0
+0x24000060 agv_ack_tx = 0
+0x24000064 agv_last_frame = 0000000000000000000000000000000000
+0x24000075 agv_last_seq = 0
+0x24000076 agv_last_status = 0
+0x24000078 agv_rx_accepted = 0
+0x2400007c agv_rx_bytes = 0
+0x24000080 agv_rx_crc_err = 0
+0x24000084 agv_rx_format_err = 0
+0x24000088 agv_rx_frames_valid = 0
+0x2400008c agv_rx_overrun = 0
+0x24000090 agv_rx_rejected = 0
+0x24000094 agv_tx_timeout = 0
+
+late-ram
+2026-12-30T06:46:35.381827+00:00
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "adapter speed 1000; init; poll; echo [stm32h7x.cpu0 curstate]; echo [read_memory 0x24000060 8 56]; poll; echo [stm32h7x.cpu0 curstate]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : starting gdb server for stm32h7x.cpu0 on 3333
+Info : Listening on port 3333 for gdb connections
+running
+0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0
+running
+shutdown command invoked
+exit=0
+0x24000060 agv_ack_tx = 0
+0x24000064 agv_last_frame = 0000000000000000000000000000000000
+0x24000075 agv_last_seq = 0
+0x24000076 agv_last_status = 0
+0x24000078 agv_rx_accepted = 0
+0x2400007c agv_rx_bytes = 0
+0x24000080 agv_rx_crc_err = 0
+0x24000084 agv_rx_format_err = 0
+0x24000088 agv_rx_frames_valid = 0
+0x2400008c agv_rx_overrun = 0
+0x24000090 agv_rx_rejected = 0
+0x24000094 agv_tx_timeout = 0
+
+2026-12-30T06:46:58.851956+00:00
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "adapter speed 1000; init; poll; echo [stm32h7x.cpu0 curstate]; echo [read_memory 0x240008b4 32 1]; echo [read_memory 0x58021000 32 1]; echo [read_memory 0x58021020 32 1]; echo [read_memory 0x40011c00 32 4]; echo [read_memory 0x40011c1c 32 1]; echo [read_memory 0xe000e110 32 1]; sleep 150; echo [read_memory 0x240008b4 32 1]; poll; echo [stm32h7x.cpu0 curstate]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : starting gdb server for stm32h7x.cpu0 on 3333
+Info : Listening on port 3333 for gdb connections
+running
+0x37c0c
+0xffffffaf
+0xb400
+0x2d 0x0 0x1 0x22c
+0x6000d0
+0x10000000
+0x37cbb
+running
+shutdown command invoked
+exit=0

@@ -1,0 +1,200 @@
+[Before stopping services]
+2026-12-30T14:58:39,048022000+08:00
+maixcam2-2026-11-20-maixpy-v4.12.6
+MainPID=6183
+Id=launcher.service
+ActiveState=active
+
+MainPID=6176
+Id=pineacam-tools.service
+ActiveState=active
+lrwx------ 1 root             root             64 Dec 30 14:58 /proc/8466/fd/4 -> /dev/ttyS4
+4: uart:16550A mmio:0x06081000 irq:9 tx:17 rx:0 RTS|CTS|DTR
+DRIVER=ax-apb-uart
+OF_NAME=ax_uart
+OF_FULLNAME=/soc/ax_uart@6081000
+OF_COMPATIBLE_0=axera,ax-apb-uart
+OF_COMPATIBLE_N=1
+OF_ALIAS_0=serial4
+MODALIAS=of:Nax_uartT<NULL>Caxera,ax-apb-uart
+pinmux-pins: A21/A22/uart4/6081000
+pins: A21/A22/uart4/6081000
+pinmux-functions: A21/A22/uart4/6081000
+function: UART4_CTS, groups = [ I2C1_SCL ]
+function: UART4_RTS, groups = [ I2C1_SDA ]
+function: GPIO1_A21, groups = [ RGMII_TXEN ]
+function: GPIO1_A22, groups = [ RGMII_TXD2 ]
+function: GPIO2_A21, groups = [ EMMC_DAT6 ]
+function: GPIO2_A22, groups = [ EMMC_DS ]
+function: UART4_TXD, groups = [ TMS ]
+function: GPIO0_A21, groups = [ TMS ]
+function: UART4_RXD, groups = [ TCK ]
+function: GPIO0_A22, groups = [ TCK ]
+A21 0x02302090=0x00010003 mux[18:16]=1
+A22 0x0230209C=0x00010083 mux[18:16]=1
+89 /root/pineacam/logs/agv.log
+
+[Services stopped; backup and timer]
+maixcam2-2026-11-20-maixpy-v4.12.6
+backup=/root/mc02-v2-20261230.Knd2bx
+2f393bc2a6b56a49a30fd111322a27db6a85f92d15c4c478acac38001ea56929  /root/mc02-v2-20261230.Knd2bx/agv_protocol.py
+4a017b8e0783a238e3f6a9d1c1f7b9020defcf23d07147bb21f499ff18c960ae  /root/mc02-v2-20261230.Knd2bx/tools_server.py
+active
+2026-12-30T14:58:55,632977038+08:00
+maixcam2-2026-11-20-maixpy-v4.12.6
+MainPID=0
+Id=launcher.service
+ActiveState=inactive
+
+MainPID=0
+Id=pineacam-tools.service
+ActiveState=inactive
+ttyS4 holders: none
+4: uart:16550A mmio:0x06081000 irq:9 tx:17 rx:0 RTS|CTS|DTR
+DRIVER=ax-apb-uart
+OF_NAME=ax_uart
+OF_FULLNAME=/soc/ax_uart@6081000
+OF_COMPATIBLE_0=axera,ax-apb-uart
+OF_COMPATIBLE_N=1
+OF_ALIAS_0=serial4
+MODALIAS=of:Nax_uartT<NULL>Caxera,ax-apb-uart
+pinmux-pins: A21/A22/uart4/6081000
+pins: A21/A22/uart4/6081000
+pinmux-functions: A21/A22/uart4/6081000
+function: UART4_CTS, groups = [ I2C1_SCL ]
+function: UART4_RTS, groups = [ I2C1_SDA ]
+function: GPIO1_A21, groups = [ RGMII_TXEN ]
+function: GPIO1_A22, groups = [ RGMII_TXD2 ]
+function: GPIO2_A21, groups = [ EMMC_DAT6 ]
+function: GPIO2_A22, groups = [ EMMC_DS ]
+function: UART4_TXD, groups = [ TMS ]
+function: GPIO0_A21, groups = [ TMS ]
+function: UART4_RXD, groups = [ TCK ]
+function: GPIO0_A22, groups = [ TCK ]
+A21 0x02302090=0x00010003 mux[18:16]=1
+A22 0x0230209C=0x00010083 mux[18:16]=1
+pinmux-pins
+pin 92 (TMS): UNCLAIMED
+pin 93 (TCK): UNCLAIMED
+pins
+pin 92 (TMS)
+pin 93 (TCK)
+pinconf-pins
+pin 92 (TMS): input bias disabled, output drive strength (3 mA), input schmitt enabled
+pin 93 (TCK): output drive strength (3 mA), input schmitt enabled
+pinmux-functions
+function: TMS, groups = [ TMS ]
+function: UART4_TXD, groups = [ TMS ]
+function: DB_GPIO21, groups = [ TMS ]
+function: GPIO0_A21, groups = [ TMS ]
+function: TCK, groups = [ TCK ]
+function: UART4_RXD, groups = [ TCK ]
+function: DB_GPIO22, groups = [ TCK ]
+function: GPIO0_A22, groups = [ TCK ]
+89 /root/pineacam/logs/agv.log
+/usr/bin/unshare
+/usr/sbin/ip
+FragmentPath=/etc/systemd/system/pineacam-tools.service
+
+[Existing log before tests]
+2026-12-30T15:00:42.919020+08:00 89 lines before bench v2 capture
+Counter({('posix-termios', False): 49, ('maix-uart', True): 39, ('posix-termios', True): 1})
+last pre-existing timestamp 2026-12-30T14:57:59.057726+08:00
+last 12 transport_ok [False, False, False, False, False, False, False, False, False, False, False, False]
+
+[Deployment checks]
+tools_server.py: OK
+/root/mc02-v2-20261230.Knd2bx/tools_server.v2.py: OK
+e9f3a4545b85ec6d5cbdf3dd0cfd4bbd61be4634b6aa5c1cac9d7f1d15fd1f02  tools_server.py
+2f393bc2a6b56a49a30fd111322a27db6a85f92d15c4c478acac38001ea56929  agv_protocol.py
+{'protocol': 'PineCAM-AGV v1 DRAFT（项目草案）', 'protocol_label': 'DRAFT', 'backend': 'posix-termios', 'uart_id': 4, 'format': '8N1', 'flow_control': 'none', 'device': '/dev/ttyS4', 'baud': 115200, 'tx_pin': 'A21', 'rx_pin': 'A22', 'tx_function': 'UART4_TX', 'rx_function': 'UART4_RX', 'ack_protocol': 'PineCAM-AGV ACK v1 DRAFT', 'rx_raw': '', 'ack_error': None, 'wire_tx': None, 'peer_received': None, 'peer_ack': None, 'vehicle_motion': None, 'timestamp': 1798613950.1398113, 'uart_open': False, 'tx_frames': 0, 'rx_bytes': 0, 'last_tx_hex': '', 'last_rx_hex': '', 'last_action': None, 'error': None}
+
+[GET only: isolated preflight]
+PineCAM backend /root/pineacam/bin/tools_server.py ('127.0.0.1', 43287) pid 9391
+A21 0x02302090=0x00010003 mux[18:16]=1
+A22 0x0230209C=0x00010083 mux[18:16]=1
+1798614061.3128283 GET /health None
+200 OK {"ok": true, "ts": 1798614061}
+1798614061.3191886 GET /agv/status None
+200 OK {"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": null, "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "timestamp": 1798614061.322149, "uart_open": false, "tx_frames": 0, "rx_bytes": 0, "last_tx_hex": "", "last_rx_hex": "", "last_action": null, "error": null}
+2026-12-30T15:01:01.324884+08:00 4: uart:16550A mmio:0x06081000 irq:9 tx:17 rx:0 RTS|CTS|DTR
+holders []
+start offset 52045
+
+[Restore: stdout followed by stderr (curl --retry-connrefused)]
+2026-12-30T15:03:14,173641991+08:00
+e9f3a4545b85ec6d5cbdf3dd0cfd4bbd61be4634b6aa5c1cac9d7f1d15fd1f02  tools_server.py
+2f393bc2a6b56a49a30fd111322a27db6a85f92d15c4c478acac38001ea56929  agv_protocol.py
+52718 /root/pineacam/logs/agv.log
+4bc7cb221588845a97e3433f7f5287cd9a85e1c6a908f9cbddf6bf971d727b93  -
+4: uart:16550A mmio:0x06081000 irq:9 tx:34 rx:0 RTS|CTS|DTR
+after launcher ['/proc/10048/fd/4']
+/proc/10048/fd/4 launcher
+active
+active
+ActiveState=inactive
+2026-12-30T15:03:14,883085044+08:00
+maixcam2-2026-11-20-maixpy-v4.12.6
+MainPID=10046
+Id=launcher.service
+ActiveState=active
+
+MainPID=10083
+Id=pineacam-tools.service
+ActiveState=active
+lrwx------ 1 root             root             64 Dec 30 15:03 /proc/10048/fd/4 -> /dev/ttyS4
+4: uart:16550A mmio:0x06081000 irq:9 tx:34 rx:0 RTS|CTS|DTR
+DRIVER=ax-apb-uart
+OF_NAME=ax_uart
+OF_FULLNAME=/soc/ax_uart@6081000
+OF_COMPATIBLE_0=axera,ax-apb-uart
+OF_COMPATIBLE_N=1
+OF_ALIAS_0=serial4
+MODALIAS=of:Nax_uartT<NULL>Caxera,ax-apb-uart
+pinmux-pins: A21/A22/uart4/6081000
+pins: A21/A22/uart4/6081000
+pinmux-functions: A21/A22/uart4/6081000
+function: UART4_CTS, groups = [ I2C1_SCL ]
+function: UART4_RTS, groups = [ I2C1_SDA ]
+function: GPIO1_A21, groups = [ RGMII_TXEN ]
+function: GPIO1_A22, groups = [ RGMII_TXD2 ]
+function: GPIO2_A21, groups = [ EMMC_DAT6 ]
+function: GPIO2_A22, groups = [ EMMC_DS ]
+function: UART4_TXD, groups = [ TMS ]
+function: GPIO0_A21, groups = [ TMS ]
+function: UART4_RXD, groups = [ TCK ]
+function: GPIO0_A22, groups = [ TCK ]
+A21 0x02302090=0x00010003 mux[18:16]=1
+A22 0x0230209C=0x00010083 mux[18:16]=1
+pinmux-pins
+pin 92 (TMS): UNCLAIMED
+pin 93 (TCK): UNCLAIMED
+pins
+pin 92 (TMS)
+pin 93 (TCK)
+pinconf-pins
+pin 92 (TMS): input bias disabled, output drive strength (3 mA), input schmitt enabled
+pin 93 (TCK): output drive strength (3 mA), input schmitt enabled
+pinmux-functions
+function: TMS, groups = [ TMS ]
+function: UART4_TXD, groups = [ TMS ]
+function: DB_GPIO21, groups = [ TMS ]
+function: GPIO0_A21, groups = [ TMS ]
+function: TCK, groups = [ TCK ]
+function: UART4_RXD, groups = [ TCK ]
+function: DB_GPIO22, groups = [ TCK ]
+function: GPIO0_A22, groups = [ TCK ]
+90 /root/pineacam/logs/agv.log
+{"ok": true, "ts": 1798614196}
+{"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": null, "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "timestamp": 1798614196.2552006, "uart_open": false, "tx_frames": 0, "rx_bytes": 0, "last_tx_hex": "", "last_rx_hex": "", "last_action": null, "error": null}
+curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Connection refused
+
+[Independent recheck]
+2026-12-30T15:03:32,825178407+08:00
+active
+active
+ActiveState=inactive
+{"ok": true, "ts": 1798614212}
+lrwx------ 1 root             root             64 Dec 30 15:03 /proc/10048/fd/4 -> /dev/ttyS4
+4: uart:16550A mmio:0x06081000 irq:9 tx:34 rx:0 RTS|CTS|DTR
+90 /root/pineacam/logs/agv.log

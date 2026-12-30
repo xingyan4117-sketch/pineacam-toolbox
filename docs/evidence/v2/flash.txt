@@ -1,0 +1,195 @@
+Identity
+2026-12-30T06:58:08.791Z
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "gdb_port disabled; tcl_port disabled; telnet_port disabled; adapter speed 1000; init; echo ID; echo [read_memory 0x5c001000 32 1]; echo FLASH_KiB; echo [read_memory 0x1ff1e880 16 1]; if {[read_memory 0x5c001000 32 1] != 0x10016483 || [read_memory 0x1ff1e880 16 1] != 1024} {error wrong_target}; flash probe 0; poll; echo [stm32h7x.cpu0 curstate]; echo V1_RAM; echo [read_memory 0x24000060 32 14]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : gdb port disabled
+ID
+0x10016483
+FLASH_KiB
+0x400
+Info : Device: STM32H72x/73x
+Info : flash size probed value 1024k
+Info : STM32H7 flash has a single bank
+Info : Bank (0) size is 1024 kb, base address is 0x08000000
+running
+V1_RAM
+0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0
+shutdown command invoked
+
+exit=0
+
+Initial double dump: host timeout (110 s); before2.bin incomplete, excluded.
+before2.bin size=724992
+2026-12-30T06:58:18.635Z
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "gdb_port disabled; tcl_port disabled; telnet_port disabled; adapter speed 1000; init; echo ID; echo [read_memory 0x5c001000 32 1]; echo FLASH_KiB; echo [read_memory 0x1ff1e880 16 1]; if {[read_memory 0x5c001000 32 1] != 0x10016483 || [read_memory 0x1ff1e880 16 1] != 1024} {error wrong_target}; halt; poll; echo [stm32h7x.cpu0 curstate]; dump_image before1.bin 0x08000000 0x100000; dump_image before2.bin 0x08000000 0x100000; resume; poll; echo [stm32h7x.cpu0 curstate]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : gdb port disabled
+ID
+0x10016483
+FLASH_KiB
+0x400
+Warn : [stm32h7x.cpu0] target was in unknown state when halt was requested
+[stm32h7x.cpu0] halted due to debug-request, current mode: Thread
+xPSR: 00000000 pc: 00000000 msp: 00000000
+halted
+
+exit=null
+
+2026-12-30T07:00:08.661Z
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "gdb_port disabled; tcl_port disabled; telnet_port disabled; adapter speed 1000; init; echo ID; echo [read_memory 0x5c001000 32 1]; echo FLASH_KiB; echo [read_memory 0x1ff1e880 16 1]; if {[read_memory 0x5c001000 32 1] != 0x10016483 || [read_memory 0x1ff1e880 16 1] != 1024} {error wrong_target}; poll; echo [stm32h7x.cpu0 curstate]; halt; dump_image before-repeat.bin 0x08000000 0x100000; resume; poll; echo [stm32h7x.cpu0 curstate]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : gdb port disabled
+ID
+0x10016483
+FLASH_KiB
+0x400
+[stm32h7x.cpu0] halted due to undefined, current mode: Thread
+xPSR: 00000000 pc: 00000000 msp: 00000000
+halted
+running
+shutdown command invoked
+
+exit=0
+
+Independent full dumps (bytewise equal to stage 5 after.bin):
+before1.bin 1048576 SHA-256 b623c915385a58575ba08f45948b64cc1e27c757eba52b221e9aede08a31c46f
+before-repeat.bin 1048576 SHA-256 b623c915385a58575ba08f45948b64cc1e27c757eba52b221e9aede08a31c46f
+
+Program BENCH.hex SHA-256 b6b84237b1e49d33acfb59c76ce9c7e04f2fddab0b318c051c02fe4829430432
+2026-12-30T07:01:13.978Z
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "gdb_port disabled; tcl_port disabled; telnet_port disabled; adapter speed 1000; init; echo ID; echo [read_memory 0x5c001000 32 1]; echo FLASH_KiB; echo [read_memory 0x1ff1e880 16 1]; if {[read_memory 0x5c001000 32 1] != 0x10016483 || [read_memory 0x1ff1e880 16 1] != 1024} {error wrong_target}; reset halt; echo [flash write_image erase BENCH.hex]; echo [verify_image BENCH.hex]; reset run; sleep 500; poll; echo [stm32h7x.cpu0 curstate]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : gdb port disabled
+ID
+0x10016483
+FLASH_KiB
+0x400
+[stm32h7x.cpu0] halted due to debug-request, current mode: Thread
+xPSR: 0x01000000 pc: 0x0800037c msp: 0x240068c0
+Info : Device: STM32H72x/73x
+Info : flash size probed value 1024k
+Info : STM32H7 flash has a single bank
+Info : Bank (0) size is 1024 kb, base address is 0x08000000
+Warn : Adding extra erase range, 0x08003260 .. 0x0801ffff
+auto erase enabled
+wrote 12896 bytes from file BENCH.hex in 1.785783s (7.052 KiB/s)
+verified 12896 bytes in 0.102440s (122.938 KiB/s)
+running
+shutdown command invoked
+
+exit=0
+
+Full readback
+2026-12-30T07:01:33.984Z
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "gdb_port disabled; tcl_port disabled; telnet_port disabled; adapter speed 1000; init; echo ID; echo [read_memory 0x5c001000 32 1]; echo FLASH_KiB; echo [read_memory 0x1ff1e880 16 1]; if {[read_memory 0x5c001000 32 1] != 0x10016483 || [read_memory 0x1ff1e880 16 1] != 1024} {error wrong_target}; poll; echo [stm32h7x.cpu0 curstate]; dump_image after.bin 0x08000000 0x100000; poll; echo [stm32h7x.cpu0 curstate]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : gdb port disabled
+ID
+0x10016483
+FLASH_KiB
+0x400
+running
+running
+shutdown command invoked
+
+exit=0
+
+after.bin 1048576 SHA-256 457c128551a22f73877973882642e9378f8a5086212cc453b0d33ef4d812b297
+Intel HEX: 12896 bytes checked, 0 mismatches
+sector 0 = image + erased tail: true
+offset >= 0x20000 identical to backup: true

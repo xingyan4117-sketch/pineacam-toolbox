@@ -1,0 +1,105 @@
+*** Using Compiler 'V6.24', folder: 'D:\keli5\ARM\ARMCLANG\Bin'
+Rebuild target 'BENCH'
+compiling protocol.c...
+compiling display.c...
+compiling bench.c...
+compiling system_stm32h7xx.c...
+assembling startup_stm32h723xx.s...
+linking...
+Program Size: Code=7408 RO-data=5476 RW-data=4 ZI-data=27860
+FromELF: creating hex file...
+"BENCH\BENCH.axf" - 0 Error(s), 0 Warning(s).
+Build Time Elapsed:  00:00:02
+
+BENCH.lnp
+--cpu Cortex-M7.fp.dp
+"bench\startup_stm32h723xx.o"
+"bench\system_stm32h7xx.o"
+"bench\bench.o"
+"bench\protocol.o"
+"bench\display.o"
+--strict --scatter "BENCH\BENCH.sct"
+--summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
+--info sizes --info totals --info unused --info veneers
+--list "BENCH\BENCH.map" -o BENCH\BENCH.axf
+
+Maximum Stack Usage =        292 bytes + Unknown(Functions without stacksize, Cycles, Untraceable Function Pointers)
+    LCD_Address_Set                          0x080006e9   Thumb Code    82  display.o(.text.LCD_Address_Set)
+    LCD_Init                                 0x08000741   Thumb Code   440  display.o(.text.LCD_Init)
+    ascii_2412                               0x08001fbc   Data        4560  display.o(.rodata.ascii_2412)
+    scanline.buf                             0x24000a94   Data         560  display.o(.bss.scanline.buf)
+    ticks                                    0x24000ccc   Data           4  bench.o(.bss.ticks)
+    Stack_Mem                                0x24002cd8   Data       16384  startup_stm32h723xx.o(STACK)
+    __initial_sp                             0x24006cd8   Data           0  startup_stm32h723xx.o(STACK)
+    FDCAN1_IT0_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN1_IT1_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN2_IT0_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN2_IT1_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN3_IT0_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN3_IT1_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN_CAL_IRQHandler                     0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    EXTI2_IRQHandler                         0x08000681   Thumb Code    30  bench.o(.text.EXTI2_IRQHandler)
+    EXTI3_IRQHandler                         0x080006a1   Thumb Code    30  bench.o(.text.EXTI3_IRQHandler)
+    SysTick_Handler                          0x080009c1   Thumb Code    16  bench.o(.text.SysTick_Handler)
+    USART10_IRQHandler                       0x08000b11   Thumb Code   262  bench.o(.text.USART10_IRQHandler)
+    bench_drain                              0x08000e31   Thumb Code   190  bench.o(.text.bench_drain)
+    main                                     0x080014a9   Thumb Code   266  bench.o(.text.main)
+    agv_ack_tx                               0x24000068   Data           4  protocol.o(.bss.agv_ack_tx)
+    agv_heartbeat_tx                         0x2400006c   Data           4  bench.o(.bss.agv_heartbeat_tx)
+    agv_last_frame                           0x24000070   Data          17  protocol.o(.bss.agv_last_frame)
+    agv_last_seq                             0x24000081   Data           1  protocol.o(.bss.agv_last_seq)
+    agv_last_status                          0x24000082   Data           1  protocol.o(.bss.agv_last_status)
+    agv_lcd_bytes                            0x24000084   Data           4  display.o(.bss.agv_lcd_bytes)
+    agv_lcd_fault                            0x24000088   Data           4  display.o(.bss.agv_lcd_fault)
+    agv_lcd_max_line_ms                      0x2400008c   Data           4  display.o(.bss.agv_lcd_max_line_ms)
+    agv_lcd_ms                               0x24000090   Data           4  display.o(.bss.agv_lcd_ms)
+    agv_lcd_ready                            0x24000094   Data           4  display.o(.bss.agv_lcd_ready)
+    agv_lcd_text                             0x24000098   Data         210  display.o(.bss.agv_lcd_text)
+    agv_lcd_updates                          0x2400016c   Data           4  display.o(.bss.agv_lcd_updates)
+    agv_pe2_falls                            0x24000170   Data           4  bench.o(.bss.agv_pe2_falls)
+    agv_pe3_falls                            0x24000174   Data           4  bench.o(.bss.agv_pe3_falls)
+    agv_rx_accepted                          0x24000178   Data           4  protocol.o(.bss.agv_rx_accepted)
+    agv_rx_bytes                             0x2400017c   Data           4  bench.o(.bss.agv_rx_bytes)
+    agv_rx_crc_err                           0x24000180   Data           4  protocol.o(.bss.agv_rx_crc_err)
+    agv_rx_format_err                        0x24000184   Data           4  protocol.o(.bss.agv_rx_format_err)
+    agv_rx_frames_valid                      0x24000188   Data           4  protocol.o(.bss.agv_rx_frames_valid)
+    agv_rx_overrun                           0x2400018c   Data           4  bench.o(.bss.agv_rx_overrun)
+    agv_rx_rejected                          0x24000190   Data           4  protocol.o(.bss.agv_rx_rejected)
+    agv_tx_timeout                           0x24000194   Data           4  bench.o(.bss.agv_tx_timeout)
+    agv_uart_error_flags                     0x24000198   Data           4  bench.o(.bss.agv_uart_error_flags)
+    Execution Region ER_IROM1 (Exec base: 0x08000000, Load base: 0x08000000, Size: 0x00003254, Max: 0x00100000, ABSOLUTE)
+    Execution Region RW_IRAM2 (Exec base: 0x24000000, Load base: 0x08003258, Size: 0x00006cd8, Max: 0x00020000, ABSOLUTE)
+
+Intel HEX: checksums OK; 12896 addressed bytes, last 0x0800325f
+IRQ 156 USART10 @ 0x080002b0 -> 0x08000b11
+IRQ 8 EXTI2 @ 0x08000060 -> 0x08000681
+IRQ 9 EXTI3 @ 0x08000064 -> 0x080006a1
+
+SHA-256 (local build and inputs)
+122595cfcbc6e43ddb3725c85c6b5e56167f1370328f307c92ae2022af53bea9  2943  prepare.py
+8c28f25d39d5cabcae64a5badd0536ba96cfdb841101eefce9475c55c399d66f  4258  bench.c
+5ec019bc1bfc4ce7cd4f2b76251ad951549981ed440b77ad16e2a3a58c0664c4  2375  protocol.c
+982ccda594973278a933977eb62dccc9bac2d015675b9018d01bfcf83997e90b  569  bench.h
+75dc5e42b39aa7ffea4fd0a115261e0cf1bb05af8194ce9e31e26ba5f7edc5f3  6983  display.c
+f600e82aa18a887885059006d11eaad6047cf9d1be657a58a22a121b1b2ee84d  25796  dm_lcd.inc
+f70b16fef164726720b6abe0234b77ae7b6b0a03c23357991182d3923a6270bf  14214  BENCH.uvprojx
+2cf32a40440b72a7e6ce09c7a3f1c39dcf8a2cf1434e44cefb0e3a37cef91195  43821  startup_stm32h723xx.s
+d664f6062704dce39255b35a8660a9f7691d555fdd3dedaf8c0ddb11afe1430a  15977  system_stm32h7xx.c
+fb0a3c9896b243deaa982d7e6cb71cbfbfa88266cc2ac4f040dfa010c878392f  24796  lcd.c
+927e68520a748cba2b52c37e018416616eb8b8e6061bf7cf50b428e70a769d5c  77950  lcdfont.h
+18041075ef506fcf5c53b4e8841ef4742043f3feae5113431143d4450e3e8e24  59004  BENCH.axf
+46855a4cbf7a275ec00bc61ea9b15123e619fea04b267d9e0a86ba61b84f7f55  112976  BENCH.map
+b6b84237b1e49d33acfb59c76ce9c7e04f2fddab0b318c051c02fe4829430432  36321  BENCH.hex
+aa5cfb147e2bb4215657d6f1ae56676fc0e23bbd7d3b29e1eb92ff49007f747f  370  BENCH.lnp
+eaba16ed501b965b5af079b1f7ae48fc6d70f73cce959129edf30b752d49a4dd  82594  BENCH.htm
+
+Source SHA-256 after CRLF -> LF normalization for Git comparison
+122595cfcbc6e43ddb3725c85c6b5e56167f1370328f307c92ae2022af53bea9  firmware/mc02_bench/prepare.py
+8c28f25d39d5cabcae64a5badd0536ba96cfdb841101eefce9475c55c399d66f  firmware/mc02_bench/bench.c
+982ccda594973278a933977eb62dccc9bac2d015675b9018d01bfcf83997e90b  firmware/mc02_bench/bench.h
+75dc5e42b39aa7ffea4fd0a115261e0cf1bb05af8194ce9e31e26ba5f7edc5f3  firmware/mc02_bench/display.c
+ccb96f57882ca42b9b2fb3f1c65e50da891692dc81a8671fdabb10efe42f9401  firmware/mc02_bench/protocol.c
+f4aa494362fefc4194c9746093218b0e08ddbddddab7a5551de195a27db6d412  board/tools_server.py
+aba3ee6d2a74864fa82dc9b75d7871be60d97a53522fc727e8b18d9e68305ebb  board/agv_protocol.py
+e5df0b4e01178b4d17dfdbf2b979bb6805a8e7bd8c1a9f46b42e4f74c8bbc551  board/capture_uart4.py
+06509392a7027c80766aba47f1b4849dc03b32b36107fc8f250074d42b97d28d  board/read_uart4_mux.py

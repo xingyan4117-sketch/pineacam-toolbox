@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""板内单线程 HTTP 工具服务。仅在请求处理主线程按需导入 MaixPy。"""
+"""板内单线程 HTTP 工具服务。AGV 路径不导入 MaixPy。"""
 import json
 import os
 import subprocess
-import threading
+import select
 import time
 import traceback
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -24,17 +24,79 @@ def log(msg):
     print("%s %s" % (time.strftime("%H:%M:%S"), msg), flush=True)
 
 
+def check_owner(device):
+    # Linux deployment requires visibility into all /proc/*/fd directories.
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        folder = "/proc/%s/fd" % pid
+        try:
+            entries = os.listdir(folder)
+        except FileNotFoundError:
+            continue
+        for entry in entries:
+            try:
+                if os.readlink(folder + "/" + entry) == device:
+                    raise OSError("%s in use by PID %s" % (device, pid))
+            except FileNotFoundError:
+                continue
+
+
+class PosixPort:
+    def __init__(self, device):
+        import fcntl
+        import termios as t
+        check_owner(device)
+        fd = os.open(device, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.ioctl(fd, t.TIOCEXCL)
+            attrs = t.tcgetattr(fd)
+            attrs[:6] = [0, 0, t.CS8 | t.CLOCAL | t.CREAD, 0, t.B115200, t.B115200]
+            attrs[6][t.VMIN] = attrs[6][t.VTIME] = 0
+            t.tcsetattr(fd, t.TCSANOW, attrs)
+            # Discard pre-open diagnostics before the first request, never after TX.
+            t.tcflush(fd, t.TCIFLUSH)
+            self.fd = fd
+        except Exception:
+            os.close(fd)
+            raise
+
+    def write(self, data):
+        return os.write(self.fd, data)
+
+    def read(self, size, timeout):
+        if not select.select([self.fd], [], [], timeout / 1000)[0]:
+            return b""
+        data = os.read(self.fd, size)
+        if not data:
+            raise OSError("UART disconnected")
+        return data
+
+    def close(self):
+        os.close(self.fd)
+
+
 class AgvLink:
     """One owner per HTTPServer. Test injection is never selected by configuration."""
 
     def __init__(self, *, test_transport=None):
-        self.device = os.getenv("AGV_UART_DEVICE", "/dev/ttyS2")
-        self.baud = int(os.getenv("AGV_UART_BAUD", "115200"))
-        self.tx_pin = os.getenv("AGV_UART_TX_PIN", "B0")
-        self.rx_pin = os.getenv("AGV_UART_RX_PIN", "B1")
+        port = os.getenv("AGV_UART_PORT", "4")
+        if port not in ("2", "4"):
+            raise ValueError("AGV_UART_PORT must be 2 or 4")
+        self.uart_id = int(port)
+        tx, rx = ("A21", "A22") if port == "4" else ("B0", "B1")
+        self.config = dict(device="/dev/ttyS" + port, baud=115200, tx_pin=tx, rx_pin=rx,
+                           tx_function="UART%s_TX" % port, rx_function="UART%s_RX" % port)
+        for key, value in self.config.items():
+            name = "AGV_UART_" + key.upper()
+            if os.getenv(name, str(value)) != str(value):
+                raise ValueError("%s must be %s for UART%s" % (name, value, port))
+        self.previous = 0
+        self.latest = {}
         self.log_path = os.getenv("AGV_LOG_PATH", "/root/pineacam/logs/agv.log")
         self.port = test_transport
-        self.backend = "maix-uart" if test_transport is None else "test-recording"
+        self.backend = "posix-termios" if test_transport is None else "test-recording"
         self.seq = self.tx_frames = self.rx_bytes = 0
         self.last_tx_hex = self.last_rx_hex = ""
         self.last_action = self.last_error = None
@@ -42,27 +104,18 @@ class AgvLink:
     def _open(self):
         if self.port is not None:
             return
-        if threading.current_thread() is not threading.main_thread():
-            raise RuntimeError("MaixPy UART 必须在主线程初始化")
-        from maix import err, pinmap, uart
-        for pin, function in ((self.tx_pin, "UART2_TX"), (self.rx_pin, "UART2_RX")):
-            err.check_raise(pinmap.set_pin_function(pin, function), "%s -> %s" % (pin, function))
-        # MaixPy UART defaults: 8 data bits, no parity, 1 stop bit, no flow control.
-        port = uart.UART(self.device, self.baud)
-        if not port.is_open():
-            raise OSError("未打开 " + self.device)
-        self.port = port
+        self.port = PosixPort(self.config["device"])
 
     def close(self):
-        if self.port is not None and self.backend == "maix-uart":
+        if self.port is not None and self.backend == "posix-termios":
             port, self.port = self.port, None
             try:
                 port.close()
             except Exception as exc:
                 log("UART close: %s" % exc)
 
-    def _read(self, timeout_ms):
-        raw = self.port.read(256, timeout_ms)
+    def _read(self, timeout_ms, size=64):
+        raw = self.port.read(size, timeout_ms)
         if raw:
             self.rx_bytes += len(raw)
             self.last_rx_hex = raw.hex().upper()
@@ -71,7 +124,8 @@ class AgvLink:
 
     def evidence(self):
         return dict(protocol=agv_protocol.PROTOCOL, protocol_label="DRAFT", backend=self.backend,
-                    wire_tx=None, peer_received=None, peer_ack=None, vehicle_motion=None)
+                    uart_id=self.uart_id, format="8N1", flow_control="none", **self.config,
+                    ack_protocol=agv_protocol.ACK_PROTOCOL, rx_raw="", ack_error=None, wire_tx=None, peer_received=None, peer_ack=None, vehicle_motion=None)
 
     def status(self):
         # Poll for late bytes without opening a device or issuing a command.
@@ -81,9 +135,8 @@ class AgvLink:
             except Exception as exc:
                 self.last_error = "UART RX: %s" % exc
                 self.close()
-        return dict(self.evidence(), timestamp=time.time(), device=self.device, baud=self.baud,
-                    format="8N1", flow_control="none", tx_pin=self.tx_pin, rx_pin=self.rx_pin,
-                    uart_open=self.backend == "maix-uart" and self.port is not None,
+        return dict(self.evidence(), **self.latest, timestamp=time.time(),
+                    uart_open=self.backend == "posix-termios" and self.port is not None,
                     tx_frames=self.tx_frames, rx_bytes=self.rx_bytes, last_tx_hex=self.last_tx_hex,
                     last_rx_hex=self.last_rx_hex, last_action=self.last_action, error=self.last_error)
 
@@ -104,11 +157,31 @@ class AgvLink:
             self.tx_frames += 1
             self.last_tx_hex, self.last_action = frame_hex, action
             event.update(transport_ok=True, sent_hex=frame_hex)
-            event["rx_hex"] = self._read(12)
+            deadline = time.monotonic() + 0.080
+            while len(event["rx_raw"]) < 24:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                chunk = self._read(min(20, remaining * 1000), 64 - len(event["rx_raw"]) // 2)
+                if not chunk:
+                    continue
+                event["rx_raw"] += chunk
+                event["rx_hex"] = self.last_rx_hex = event["rx_raw"]
+            try:
+                ack = agv_protocol.parse_ack(bytes.fromhex(event["rx_raw"]), frame.seq,
+                                             self.previous, action)
+            except ValueError as exc:
+                event["ack_error"] = str(exc)
+            else:
+                self.previous = ack["rx_ok_count"]
+                event.update(peer_ack=ack, peer_received=True)
         except Exception as exc:
             stage = "RX" if event["transport_ok"] else "open/write"
             event["error"] = "UART %s: %s" % (stage, exc)
+            event["ack_error"] = event["error"]
             self.close()
+        self.latest = {k: event[k] for k in ("peer_ack", "peer_received", "ack_error", "rx_raw",
+                                             "seq", "transport_ok")}
         try:
             os.makedirs(os.path.dirname(os.path.abspath(self.log_path)), exist_ok=True)
             with open(self.log_path, "a", encoding="utf-8") as handle:

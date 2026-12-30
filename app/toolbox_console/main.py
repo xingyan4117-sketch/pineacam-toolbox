@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""640×480 MaixPy AGV console. Only the local HTTP service owns UART2."""
+"""640×480 MaixPy AGV console. Commands use the local HTTP service."""
 import http.client
 import json
 import os
@@ -48,7 +48,7 @@ def request_agv(job):
         data = json.loads(response.read())
         if response.status != 200:
             raise OSError("HTTP %s: %s" % (response.status, data.get("error", "请求失败")))
-        if data.get("backend") != "maix-uart" or data.get("protocol_label") != "DRAFT":
+        if data.get("backend") != "posix-termios" or data.get("protocol_label") != "DRAFT":
             raise ValueError("后端或草案标记不匹配: %s" % data.get("backend"))
         if not status and (data.get("transport_ok") is not True or data.get("action") != job):
             raise OSError(data.get("error") or "未确认本机写入")
@@ -139,11 +139,12 @@ class Controls:
                             self._brake()
                             self.fault = data["error"]
                     else:
-                        self.state.update(last_action=job, last_tx_hex=data["sent_hex"])
+                        self.state.update(data, last_action=job, last_tx_hex=data["sent_hex"])
                         if data.get("rx_hex"):
                             self.state["last_rx_hex"] = data["rx_hex"]
             except Exception as exc:
                 with self.wake:
+                    self.state["peer_ack"] = None
                     message = "%s: %s" % (job, exc)
                     if not self.fault or self.held or job == "estop":
                         self._brake()  # one stop attempt; no retry loop on repeated errors
@@ -190,11 +191,20 @@ def spaced_hex(value, limit=17):
 
 
 def link_label(state, fault):
+    label = "UART%s / %s" % (state.get("uart_id", "?"), state.get("device", "--"))
     if fault or state.get("error"):
-        return "UART2  /  错误"
+        return label + "  错误"
     if not state:
-        return "UART2  /  查询中"
-    return "UART2  /  本机已打开" if state.get("uart_open") else "UART2  /  未打开"
+        return label + "  查询中"
+    return label + ("  本机已打开" if state.get("uart_open") else "  未打开")
+
+
+def ack_label(state):
+    ack = state.get("peer_ack")
+    if not ack:
+        return "NO PEER ACK"
+    return "ACK %s seq=%s count=%s" % ("OK" if ack["acceptance"] else "REJECTED",
+                                       ack["seq"], ack["rx_ok_count"])
 
 
 def render(image, pal, state, active=None, fault=""):
@@ -224,10 +234,11 @@ def render(image, pal, state, active=None, fault=""):
     text(624, 15, "PineCAM-AGV v1 DRAFT（项目草案）", pal.dim, BODY, "right")
     error = fault or state.get("error")
     rect(16, 51, 608, 73, pal.panel)
-    text(30, 56, link_label(state, fault), pal.red if error else pal.blue, MEDIUM)
-    ack = "NO PEER ACK" if state.get("peer_ack") is None else "ACK UNVERIFIED"
-    text(610, 56, "MC02  /  " + ack, pal.amber, MEDIUM, "right")
-    device = "%s   %s   8N1" % (state.get("device", "--"), state.get("baud", "--"))
+    text(30, 56, link_label(state, fault), pal.red if error else pal.blue, BODY, limit=268)
+    accepted = (state.get("peer_ack") or {}).get("acceptance")
+    text(610, 56, ack_label(state), pal.blue if accepted else pal.amber, BODY, "right", 310)
+    device = "%s  8N1   TX %s   RX %s" % (state.get("baud", "--"), state.get("tx_pin", "--"),
+                                         state.get("rx_pin", "--"))
     text(30, 93, device, pal.dim, limit=305)
     counts = "TX  %s 帧     RX  %s B" % (state.get("tx_frames", "--"), state.get("rx_bytes", "--"))
     text(610, 93, counts, pal.text, BODY, "right", 260)

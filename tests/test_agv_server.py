@@ -7,6 +7,7 @@ import secrets
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -32,6 +33,8 @@ class RecordingTransport:
         if self.read_error:
             raise OSError("read failed")
         result, self.pending = self.pending[:size], self.pending[size:]
+        if not result and timeout:
+            time.sleep(timeout / 1000)
         return result
 
 
@@ -72,8 +75,8 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(state["protocol_label"], "DRAFT")
         self.assertEqual(state["backend"], "test-recording")
         self.assertFalse(state["uart_open"])
-        self.assertEqual((state["device"], state["baud"], state["format"]), ("/dev/ttyS2", 115200, "8N1"))
-        self.assertEqual((state["tx_pin"], state["rx_pin"], state["flow_control"]), ("B0", "B1", "none"))
+        self.assertEqual((state["device"], state["baud"], state["format"]), ("/dev/ttyS4", 115200, "8N1"))
+        self.assertEqual((state["tx_pin"], state["rx_pin"], state["flow_control"]), ("A21", "A22", "none"))
         self.assertEqual((state["tx_frames"], state["rx_bytes"], state["last_rx_hex"]), (0, 0, ""))
         self.assertIsNone(state["peer_ack"])
         self.assertIsInstance(state["timestamp"], float)
@@ -97,7 +100,7 @@ class ServerTest(unittest.TestCase):
                 self.assertIsNone(event[key])
             self.assertIsInstance(event["ts"], float)
         self.assertEqual(self.records(), replies)
-        self.assertEqual(len(self.transport.timeouts), 6)
+        self.assertGreaterEqual(len(self.transport.timeouts), 6)
         self.assertTrue(all(0 < t <= 50 for t in self.transport.timeouts))
         state = self.request("/agv/status")
         self.assertEqual((state["tx_frames"], state["last_action"]), (6, "estop"))

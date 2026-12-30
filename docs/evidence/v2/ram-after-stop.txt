@@ -1,0 +1,95 @@
+2026-12-30T07:02:53.816Z
+openocd -f interface/cmsis-dap.cfg -c "adapter serial 507211265640; transport select swd" -f target/stm32h7x.cfg -c "gdb_port disabled; tcl_port disabled; telnet_port disabled; adapter speed 1000; init; poll; echo [stm32h7x.cpu0 curstate]; echo GPIOB; echo [read_memory 0x58020400 32 10]; echo GPIOD; echo [read_memory 0x58020c00 32 10]; echo GPIOE; echo [read_memory 0x58021000 32 10]; echo USART10_CR1_to_ISR; echo [read_memory 0x40011c00 32 8]; echo USART10_PRESC; echo [read_memory 0x40011c2c 32 1]; echo SPI1_CR1_to_SR; echo [read_memory 0x40013000 32 6]; echo RCC_D2CCIP; echo [read_memory 0x58024450 32 2]; echo RCC_AHB4ENR_to_APB4ENR; echo [read_memory 0x580244e0 32 6]; echo EXTICR1; echo [read_memory 0x58000408 32 1]; echo EXTI_FTSR1; echo [read_memory 0x58000004 32 1]; echo EXTI_IMR1; echo [read_memory 0x58000080 32 1]; echo NVIC_ISER0; echo [read_memory 0xe000e100 32 1]; echo NVIC_ISER4; echo [read_memory 0xe000e110 32 1]; echo ticks; echo [read_memory 0x24000ccc 32 1]; echo snapshot; echo [read_memory 0x24000068 32 77]; echo ticks_end; echo [read_memory 0x24000ccc 32 1]; poll; echo [stm32h7x.cpu0 curstate]; shutdown"
+Open On-Chip Debugger 0.12.0 (2023-10-02) [https://github.com/sysprogs/openocd]
+Licensed under GNU GPL v2
+libusb1 09e75e98b4d9ea7909e8837b7a3f00dda4589dc3
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+swd
+Info : Using CMSIS-DAPv2 interface with VID:PID=0xfaed:0x4870, serial=507211265640
+Info : CMSIS-DAP: SWD supported
+Info : CMSIS-DAP: JTAG supported
+Info : CMSIS-DAP: Atomic commands supported
+Info : CMSIS-DAP: UART via USB COM port supported
+Info : CMSIS-DAP: FW Version = Horco v0.2
+Info : CMSIS-DAP: Interface Initialised (SWD)
+Info : SWCLK/TCK = 1 SWDIO/TMS = 1 TDI = 1 TDO = 1 nTRST = 0 nRESET = 1
+Info : CMSIS-DAP: Interface ready
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x6ba02477
+Info : [stm32h7x.cpu0] Cortex-M7 r1p2 processor detected
+Info : [stm32h7x.cpu0] target has 8 breakpoints, 4 watchpoints
+Info : gdb port disabled
+Info : gdb port disabled
+running
+GPIOB
+0xff5ffebf 0x0 0x500040 0x100 0xc18 0xc00 0x0 0x0 0x5000 0x0
+GPIOD
+0xffdfbfff 0x0 0x104000 0x0 0x400 0x400 0x0 0x0 0x50000000 0x0
+GPIOE
+0x7fffffaf 0x0 0x40000000 0x10 0x800c 0x8000 0x0 0x0 0xb400 0x0
+USART10_CR1_to_ISR
+0x2d 0x0 0x1 0x22c 0x0 0x0 0x0 0x6000d0
+USART10_PRESC
+0x0
+SPI1_CR1_to_SR
+0x1000 0x230 0x20000007 0x86420000 0x0 0x10000
+RCC_D2CCIP
+0x4000 0x0
+RCC_AHB4ENR_to_APB4ENR
+0x1a 0x0 0x0 0x0 0x1080 0x10002
+EXTICR1
+0x4400
+EXTI_FTSR1
+0xc
+EXTI_IMR1
+0xffc0000c
+NVIC_ISER0
+0x300
+NVIC_ISER4
+0x10000000
+ticks
+0x17dc2
+snapshot
+0x0 0x5 0x0 0x0 0x0 0x0 0x0 0x166012 0x0 0x2 0x17bc1 0x1 0x20202020 0x20564741 0x434e4542 0x32562048 0x20202020 0x20202000 0x57202020 0x20544941 0x20205852 0x20202020 0x58520020 0x54594220 0x20205345 0x20202020 0x20202020 0x56003020 0x44494c41 0x20202020 0x20202020 0x20202020 0x302020 0x45434341 0x20205450 0x20202020 0x20202020 0x30202020 0x4a455200 0x20544345 0x20202020 0x20202020 0x20202020 0x52450030 0x53524f52 0x20202020 0x20202020 0x20202020 0x41003020 0x54204b43 0x20202058 0x20202020 0x20202020 0x302020 0x20514553 0x202d2d2d 0x54415453 0x20205355 0x20202d2d 0x41552000 0x30315452 0x50552020 0x20202020 0x53373920 0x20 0x62 0x0 0x100 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0
+ticks_end
+0x17dd8
+running
+shutdown command invoked
+
+exit=0
+
+Decoded with BENCH.map (little endian):
+0x24000068 agv_ack_tx = 0
+0x2400006c agv_heartbeat_tx = 5
+0x24000070 agv_last_frame = 0000000000000000000000000000000000
+0x24000081 agv_last_seq = 0
+0x24000082 agv_last_status = 0
+0x24000084 agv_lcd_bytes = 1466386
+0x24000088 agv_lcd_fault = 0
+0x2400008c agv_lcd_max_line_ms = 2
+0x24000090 agv_lcd_ms = 97217
+0x24000094 agv_lcd_ready = 1
+0x24000098 agv_lcd_text =
+|    AGV BENCH V2    |
+|      WAIT RX       |
+|RX BYTES           0|
+|VALID              0|
+|ACCEPT             0|
+|REJECT             0|
+|ERRORS             0|
+|ACK TX             0|
+|SEQ --- STATUS  --  |
+| UART10  UP     97S |
+0x2400016c agv_lcd_updates = 98
+0x24000170 agv_pe2_falls = 0
+0x24000174 agv_pe3_falls = 256
+0x24000178 agv_rx_accepted = 0
+0x2400017c agv_rx_bytes = 0
+0x24000180 agv_rx_crc_err = 0
+0x24000184 agv_rx_format_err = 0
+0x24000188 agv_rx_frames_valid = 0
+0x2400018c agv_rx_overrun = 0
+0x24000190 agv_rx_rejected = 0
+0x24000194 agv_tx_timeout = 0
+0x24000198 agv_uart_error_flags = 0

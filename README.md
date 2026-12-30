@@ -1,26 +1,15 @@
 # PineCAM Toolbox · AGV 串口控制台
 
-**PineCAM-AGV v1 DRAFT（项目草案）** 只实现 PineCAM 发送端。帧的设计意图来自 AGV 设计规范 §5.1 的上位机自定义帧；以下字节、单位、动作和 CRC 均为项目约定。DM-MC02 手册没有定义这套 AGV 帧或 ACK，当前 MC02 固件只有 SBUS 旧电机控制路径，不能接收本草案。
+**第 6 阶段 · 2026-12-30：MC02 BENCH v2 已烧录并回读通过；UART4 双向通信仍未通过。** 板端驱动已用官方 LCD 初始化和字库写出 `AGV BENCH V2 / WAIT RX`；[DAP 快照](docs/evidence/v2/ram-late.txt)显示刷新持续、RX 和 ACK 为 0。板载 LCD 实拍待操作者上传，尚不能确认实际发光、方向或可读性。未接电机、动力，未验证车辆动作。
 
-**第 3 阶段：PineCAM 侧已在真机发送一次安全 `stop`，MC02 未接通，对端仍未验证。** 本机写入与内核 TX 计数不证明物理波形、对端接收、回执、电机反馈或车辆动作。见[分层验证记录](docs/VERIFICATION.md)。
+本阶段仅发 [1 次真实 stop](docs/evidence/v2/real-stop.jsonl)，ttyS4 TX +17、RX +0；MC02 PE2 未观测到下降沿。反向 5 条 ASCII 启动标识在 PE3 计到 256 个下降沿，PineCAM [只读窗口](docs/evidence/v2/heartbeat.txt)收 0 B。启动标识不能作为 ACK。见[分层验证、接口图差异与下一步](docs/VERIFICATION.md)和[固件、构建与符号](firmware/mc02_bench/README.md)。[第 5 阶段失败记录](docs/evidence/real-uart4-stop-no-ack.jsonl)保留；UART2 仅为历史。两种帧均为项目草案。
 
-```text
-板载 AGV 串口控制台 ─┐
-                     ├─ 127.0.0.1:8000 → tools_server.py → agv_protocol.py → MaixPy UART2
-CPM Harness / o5 ────┘                  └─ /photo、/sysinfo、/health
-```
+默认 UART4 `/dev/ttyS4`，115200 8N1、无流控，3.3 V TTL。台架接线 A21 `UART4_TX` → USART10 PE2 RX AF4；A22 `UART4_RX` ← PE3 TX AF11；共地，供电不互连。服务不切换硬件复用。
 
-## 设计接线（尚未实物测试）
+`AGV_UART_PORT=4` 为默认值；历史复现可选 `2`（/dev/ttyS2、B0/B1、UART2_TX/RX）。AGV_UART_ 前缀的 DEVICE、BAUD、TX_PIN、RX_PIN、TX_FUNCTION、RX_FUNCTION 如设置必须与端口配套，否则启动失败。
 
-Sipeed [MaixPy 串口教程](https://wiki.sipeed.com/maixpy/doc/zh/peripheral/uart.html) 的 MaixCAM2 表和复用示例列出 UART2 的 `B0 / B1 / /dev/ttyS2`，并说明 3.3 V TTL 电平和 115200 8N1。按 [UART API](https://wiki.sipeed.com/maixpy/api/maix/peripheral/uart.html) 的默认格式使用 8 数据位、无校验、1 停止位、无硬件流控。项目选用 **UART2，115200 baud，3.3 V TTL**。
+部署前确认 Python fcntl/termios/select 和 pinmux；用 `fuser -v /dev/ttyS4`、`lsof /dev/ttyS4` 或 `ls -l /proc/[0-9]*/fd/* | grep /dev/ttyS4` 检查。首次打开前应无持有者，打开后仅工具服务一个 fd。服务先扫描 /proc，再用非阻塞 flock 和 TIOCEXCL；不能排除竞态、别名、隐藏或特权进程。AGV 路径不导入 maix；launcher、MaixPy UI 和 /photo 可能启动默认通信监听器。先单独验证后端，避免同时使用相机；启动 UI 后重新核查。冲突时停止验收，待授权后暂停 launcher 或采用厂商支持的配置。未确认唯一读写者前不得发帧。
 
-| PineCAM | 方向 | DM-MC02 建议 USART1 |
-|---|:---:|---|
-| B0 / U2T / `UART2_TX` | → | PA10 RX |
-| B1 / U2R / `UART2_RX` | ← | PA09 TX |
-| GND | 共地 | GND |
-
-两板分别供电，不接两板间的 5V/VCC，不接 SBUS，不接 RS485。表中是待核实的接线设计；PineCAM 引脚可复用不代表对端运行了接收程序。
 
 ## 下行帧 · 固定 17 字节
 
@@ -56,21 +45,21 @@ A5 5A 01 00 01 96 00 00 00 00 00 00 06 00 AB F4 5A
 | `stop` 停止 | `0x01` | 0 | 0 | 0 | `0x06` |
 | `estop` 急停 | `0x04` | 0 | 0 | 0 | `0x03` |
 
-普通运动和停止为使能＋自动；急停为急停＋使能。没有单独的升降命令。草案未定义上行状态格式或 ACK 解析。
+## PineCAM-AGV ACK v1 DRAFT
 
-## 本机 HTTP 与证据
+固定 12 字节：`5A A5 | 01 | echo_seq | status | rx_ok_count_u32le | crc16_le | A5`。CRC 同下行算法，覆盖偏移 2…8。00 只接受完全匹配 stop 的帧；03 对其他合法动作（含 estop）明确拒绝；两者都递增 valid 计数。01 版本错误、02 字段非法只作诊断，不增 valid。坏 CRC、坏尾、截断不回执。
 
-`board/tools_server.py` 使用单线程 `HTTPServer`，固定监听 `127.0.0.1`。第一次合法命令才在主线程设置引脚复用、导入并打开 MaixPy UART；无自动相机或麦克风初始化。生产入口只使用 `maix-uart`，没有切换到测试后端的环境变量。
+本机完整写入后分段等待最多约 80 ms，每次最多 20 ms，累计最多 64 字节；收足即校验，超长整段拒绝。只接受严格 12 字节、头尾/版本/CRC/本次序号/动作状态匹配、计数大于上次（初值 0）的 00 或 03。计数回退或回卷不自动重建基线。`peer_received=true` 仅代表通过校验；`peer_ack.acceptance` 只有 00 为 true。其他情况两字段为 null，`ack_error` 记录原因，`rx_raw` 保留本次原始十六进制，迟到片段只更新 `last_rx_hex`。`wire_tx`、`vehicle_motion` 恒为 null。
 
+单线程服务仅监听 127.0.0.1，首次合法命令按需打开 `posix-termios`。状态与 JSONL 包含 uart_id、设备、引脚、功能、格式、波特率、后端和回执字段。
 - `POST /agv/command` 只接受形如 `{"action":"forward"}` 的 JSON 对象。每次只尝试一帧；合法请求按进程内 seq 递增，失败也占号。坏请求 HTTP 400，不占号、不写串口。打开、短写、读取或日志失败返回 HTTP 503 和 `error`。
 - `GET /agv/status` 不打开串口，不发送帧；已打开时非阻塞收取迟到字节。返回 `uart_open`、`device`、`baud`、`format`、`flow_control`、`tx_pin`、`rx_pin`、`tx_frames`、`rx_bytes`、`last_tx_hex`、`last_rx_hex`、`last_action`、`timestamp`、`error`。计数自本进程启动起算；最近动作和 TX 仅更新于完整写入，RX 保留最近非空原始片段。
-- 两者都标识 `protocol`、`protocol_label: "DRAFT"`、`backend`。`frame_hex` 是软件构帧；命令结果 `transport_ok=true`、`sent_hex` 和 `tx_frames` 只表示本机 `write()` 报告完整 17 字节。若随后读取失败，仍保留写入结果并报错。写入后最多等 12 ms，单次最多读取 256 字节；`rx_hex` 无数据为 `""`。读到字节也无法确认来源或对应哪一帧。
-- **物理 TX** `wire_tx`、**对端接收** `peer_received`、**回执** `peer_ack`、**车辆动作** `vehicle_motion` 均为 `null`。UART 打开、HTTP 200 和任何本机计数均不能证明对端在线、停车或运动。
+- 两者都标识 `protocol`、`protocol_label: "DRAFT"`、`backend`。`frame_hex` 是软件构帧；命令结果 `transport_ok=true`、`sent_hex` 和 `tx_frames` 只表示本机 `write()` 报告完整 17 字节。若随后读取失败，仍保留写入结果并报错。
 - 每次合法尝试向 `/root/pineacam/logs/agv.log` 追加一行 JSON，包括 `ts`、`action`、`seq`、`type`、完整 `frame_hex`、`sent_hex`、`transport_ok`、`rx_hex`、`peer_ack`、`backend` 和 `error`。未完整写入时 `sent_hex` 为空。
 
 ## 控制台、o5 与配置
 
-`app/toolbox_console/` 保留应用 ID `toolbox_console`。640×480 屏幕显示设备、波特率、本机开关状态、TX 帧数、RX 字节数、最近动作和原始十六进制片段。`NO PEER ACK` 表示没有可验证的回执。`--shot` 仅查询状态并用 MaixPy 渲染，见[真机截图](docs/console.png)。
+`app/toolbox_console/` 保留应用 ID `toolbox_console`。640×480 屏幕显示设备、波特率、本机开关状态、TX 帧数、RX 字节数、最近动作和原始十六进制片段。`NO PEER ACK` 表示没有可验证的回执。`--shot` 仅查询状态并用 MaixPy 渲染，历史 UART2 见[真机截图](docs/console.png)。
 
 方向键按住约每 150 ms 请求一帧，松手或滑出立即请求 `stop`。短按不排队补发方向。`estop` 覆盖待发的普通停止；采样中断 300 ms、持有方向时退出或 HTTP 失败也会尝试停止并取消续发。触摸和 HTTP 分线程，单次 HTTP 超时设为 200 ms，状态约每秒查询。已发出的请求无法撤回，超时也无法保证停止帧送达。此界面没有实车制动保证。
 
@@ -79,13 +68,19 @@ A5 5A 01 00 01 96 00 00 00 00 00 00 06 00 AB F4 5A
 | 环境变量 | 默认值 | 用途 |
 |---|---|---|
 | `PORT` | `8000` | 服务和界面端口；修改时同步调整工具 URL |
-| `AGV_UART_DEVICE` / `AGV_UART_BAUD` | `/dev/ttyS2` / `115200` | 设备路径、整数波特率 |
-| `AGV_UART_TX_PIN` / `AGV_UART_RX_PIN` | `B0` / `B1` | 复用功能固定为 `UART2_TX` / `UART2_RX` |
 | `AGV_LOG_PATH` | `/root/pineacam/logs/agv.log` | JSONL 文件路径 |
 | `TOOLS_TOKEN` | 空 | 启用时所有 POST 和 GET 状态要求 `X-Auth`；界面读取同一变量，o5 调用方需另配请求头 |
 | `ALLOW_EXEC` | `0` | `/exec` 默认关闭，只有显式 `1` 才执行 |
 
-## 第 3 阶段真机证据
+## 台架使用限制
+
+launcher 和常驻服务已恢复，launcher 重新持有 ttyS4。服务 active 不代表串口可独占。板上需要暂停两个服务时先停工具服务、再停 launcher；测试结束先释放测试 FD，再恢复 launcher 和常驻服务。常驻服务不修改复用。首次打开端口应用 115200 8N1 后，仅清理此前积留的 RX；严格 ACK 校验不变。
+
+- [只读复用检查](board/read_uart4_mux.py)：仅限 MaixCAM2。debugfs 的 TMS/TCK 对应 A21/A22，不能单凭 `UNCLAIMED` 判断功能。实测停服前后及 POSIX 已打开时，两项 mux 都是 UART4。
+- [只读启动采集](board/capture_uart4.py)：需与两个板端脚本同目录，串口无占用。先等 `READY` 再复位 BENCH，窗口 12 秒；串口只读，记录时间、hex、ASCII 和内核计数。每次复位后前 3 秒为诊断期，等采集退出再启动独占服务。
+- 请按信号名核对 PineCAM 的 6P 口与 MC02 的 UART10，勿把 UART2 排针、邻近的 CAN3 或电源脚当信号脚。未独立采集物理波形，未验证实物负例、触摸延迟、o5 Function Call 或实车动作。无 UART4 成功截图。
+
+## 第 3 阶段 UART2 历史证据（已过期，不代表当前链路）
 
 2026-12-29 23:42:54（UTC+8），板端 `POST /agv/command` 请求 `{"action":"stop"}` 一次，HTTP 200，`maix-uart`、`seq=0`、`transport_ok=true`、`rx_hex=""`、`peer_ack=null`。UART2 内核 TX 0 → 17、RX 0 → 0。`/root/pineacam/logs/agv.log` 的[唯一原始行](docs/evidence/real-first-stop-tx.jsonl)记录了完整帧。板端 `--shot` 渲染如下（640×480）；未验证触摸或 o5 Function Call。
 
@@ -93,6 +88,6 @@ A5 5A 01 00 01 96 00 00 00 00 00 00 06 00 AB F4 5A
 
 ## 离线复核
 
-在仓库根目录使用 Python 3.11+ 标准库运行 `python -m unittest`。测试用真实本机 HTTP 服务和显式注入的 `test-recording` 记录器检查软件行为，不打开硬件或模拟 ACK。测试数据不能作为真机 TX 证据。
+在仓库根目录使用 Python 3.11+ 标准库运行 `python -m unittest`。测试用真实本机 HTTP 服务和显式注入的 `test-recording` 记录器检查软件行为，不打开硬件；ACK 向量仅限测试，GCC 可用时编译运行 C 解析器。测试数据不能作为真机 TX 证据。
 
 MIT License。社区项目，非设备或模型厂商官方协议。

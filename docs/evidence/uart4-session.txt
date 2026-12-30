@@ -1,0 +1,33 @@
+/health 200 OK {"ok": true, "ts": 1798613151}
+/agv/status 200 OK {"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": null, "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "timestamp": 1798613151.4431453, "uart_open": false, "tx_frames": 0, "rx_bytes": 0, "last_tx_hex": "", "last_rx_hex": "", "last_action": null, "error": null}
+1798613151.467002 4: uart:16550A mmio:0x06081000 irq:9 tx:0 rx:0 RTS|CTS|DTR
+holders []
+/agv/command 200 OK {"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": "no ACK", "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "ts": 1798613151.5544207, "action": "stop", "seq": 0, "type": 1, "frame_hex": "A55A0100010000000000000006006F425A", "sent_hex": "A55A0100010000000000000006006F425A", "transport_ok": true, "rx_hex": "", "error": null}
+1798613151.651932 4: uart:16550A mmio:0x06081000 irq:9 tx:17 rx:0 RTS|CTS|DTR
+holders ['/proc/5857/fd/5']
+JSONL {"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": "no ACK", "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "ts": 1798613151.5544207, "action": "stop", "seq": 0, "type": 1, "frame_hex": "A55A0100010000000000000006006F425A", "sent_hex": "A55A0100010000000000000006006F425A", "transport_ok": true, "rx_hex": "", "error": null}
+
+/agv/status 200 OK {"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": "no ACK", "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "seq": 0, "transport_ok": true, "timestamp": 1798613151.7341745, "uart_open": true, "tx_frames": 1, "rx_bytes": 0, "last_tx_hex": "A55A0100010000000000000006006F425A", "last_rx_hex": "", "last_action": "stop", "error": null}
+1798613151.7366364 4: uart:16550A mmio:0x06081000 irq:9 tx:17 rx:0 RTS|CTS|DTR
+holders ['/proc/5857/fd/5']
+
+Recovery (GET status, last log SHA-256, services, index, fd, serial):
+2026-12-30T14:46:21,410627152+08:00
+4: uart:16550A mmio:0x06081000 irq:9 tx:17 rx:0 RTS|CTS|DTR
+{"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "", "ack_error": "no ACK", "wire_tx": null, "peer_received": null, "peer_ack": null, "vehicle_motion": null, "seq": 0, "transport_ok": true, "timestamp": 1798613181.4732542, "uart_open": true, "tx_frames": 1, "rx_bytes": 0, "last_tx_hex": "A55A0100010000000000000006006F425A", "last_rx_hex": "", "last_action": "stop", "error": null}6ce708f9b035596fc08fc18d2584470514597ca4f05ddb21cd6e6549a1b9a3e2  -
+active
+active
+
+[basic]
+version=1
+
+[toolbox_console]
+name=AGV UART Console
+name[zh]=AGV 串口控制台
+version=0.2.0
+icon=icon.png
+author=PineaCam Toolbox contributors
+desc=PineCAM-AGV v1 DRAFT: UART4 hold-to-send controls. Local writes do not confirm MC02 reception or motion.
+lrwx------ 1 root             root             64 Dec 30 14:46 /proc/6185/fd/4 -> /dev/ttyS4
+4: uart:16550A mmio:0x06081000 irq:9 tx:17 rx:0 RTS|CTS|DTR
+2026-12-30T14:46:24,666819185+08:00

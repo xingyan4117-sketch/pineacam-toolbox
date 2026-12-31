@@ -1,0 +1,6 @@
+capture_uart4.py: OK
+2026-12-30T23:23:33+08:00
+inactive
+inactive
+4: uart:16550A mmio:0x06081000 irq:9 tx:51 rx:237 brk:1 RTS|CTS|DTR
+2026-12-30T23:23:34.574423+08:00 4: uart:16550A mmio:0x06081000 irq:9 tx:51 rx:237 brk:1 RTS|CTS|DTR

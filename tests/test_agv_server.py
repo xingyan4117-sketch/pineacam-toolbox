@@ -39,19 +39,47 @@ class RecordingTransport:
 
 
 class ServerTest(unittest.TestCase):
-    def test_real_backend_consumes_one_permit_even_on_failure(self):
-        permit = self.log.parent.parent / "once"
+    def test_default_posix_all_actions_and_release(self):
+        # Exercise the production selection and HTTP paths; replace only the device.
         self.server.agv = tools_server.AgvLink()
-        with patch.object(tools_server, "STOP_PERMIT", str(permit)), patch.object(
-                tools_server, "PosixPort", side_effect=OSError("busy")) as port:
-            self.request("/agv/command", {"action": "stop"}, status=403)
-            permit.mkdir()
-            for action in ("left", "right", "forward", "backward", "estop"):
-                self.request("/agv/command", {"action": action}, status=403)
+        with patch.object(tools_server, "PosixPort", return_value=self.transport) as port:
+            self.request("/agv/status")
             port.assert_not_called()
-            self.request("/agv/command", {"action": "stop"}, status=503)
-            self.request("/agv/command", {"action": "stop"}, status=403)
+            for seq, action in enumerate(("stop", "forward", "backward", "left", "right", "estop")):
+                event = self.request("/agv/command", {"action": action})
+                self.assertEqual(event["backend"], "posix-termios")
+                self.assertTrue(event["transport_ok"])
+                self.assertIsNone(event["peer_ack"])
+                self.assertEqual(self.transport.writes[seq], agv_protocol.frame_for_action(action, seq).encode()[0])
             port.assert_called_once_with("/dev/ttyS4")
+            self.request("/agv/release", {"action": "forward"}, status=400)
+            self.assertTrue(self.request("/agv/status")["uart_open"])
+            with patch.object(self.transport, "close", create=True) as close:
+                state = self.request("/agv/release", {})
+                close.assert_called_once_with()
+            self.assertFalse(state["uart_open"])
+            self.assertEqual(state["tx_frames"], 6)
+            self.assertEqual(len(self.transport.writes), 6)
+            self.assertEqual(len(self.records()), 6)
+
+    def test_busy_posix_never_sends_or_retries(self):
+        self.server.agv = tools_server.AgvLink()
+        with patch.object(tools_server, "PosixPort", side_effect=OSError("busy")) as port:
+            for action in ("stop", "forward"):
+                result = self.request("/agv/command", {"action": action}, status=503)
+                self.assertIn("busy", result["error"])
+                self.assertFalse(result["transport_ok"])
+                self.assertIsNone(result["peer_ack"])
+            self.assertEqual(port.call_count, 2)
+        self.assertEqual(self.request("/agv/status")["tx_frames"], 0)
+
+    def test_owner_scan_exempts_only_our_fd(self):
+        pid = str(os.getpid())
+        with patch.object(os, "listdir", side_effect=[[pid], ["5"], [pid], ["5", "6"]]), \
+             patch.object(os, "readlink", return_value="/dev/ttyS4", create=True):
+            tools_server.check_owner("/dev/ttyS4", 5)
+            with self.assertRaisesRegex(OSError, "in use"):
+                tools_server.check_owner("/dev/ttyS4", 5)
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory(dir=ROOT)
@@ -184,6 +212,7 @@ class ServerTest(unittest.TestCase):
         with patch.object(tools_server, "TOKEN", token):
             self.request("/agv/command", {"action": "forward"}, status=401)
             self.request("/agv/status", status=401)
+            self.request("/agv/release", {}, status=401)
             self.assertIs(self.request("/health")["ok"], True)
             self.request("/agv/status", headers={"X-Auth": token})
         self.assertEqual(self.transport.writes, [])

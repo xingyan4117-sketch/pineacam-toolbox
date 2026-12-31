@@ -14,6 +14,11 @@ void bench_drain(void);
 void bench_gap(void);
 void bench_byte(uint8_t b, uint32_t ms);
 int bench_send(const uint8_t *ack);
+enum { LCD_ROWS = 10, LCD_COLS = 20 };
+typedef char BenchScreen[LCD_ROWS][LCD_COLS + 1];
+extern BenchScreen agv_lcd_pending;
+extern volatile BenchScreen agv_lcd_text;
+uint16_t bench_layout(uint32_t now, uint32_t idr);
 void display_init(void);
 void display_step(void);
 

@@ -1,0 +1,25 @@
+2026-12-30T23:26:27+08:00
+listener released: True
+-- [I] [Maix Comm Protocol] auto set pinmap A21 to UART4_TX for uart4
+-- [I] [Maix Comm Protocol] auto set pinmap A22 to UART4_RX for uart4
+-- [I] [Maix Comm Protocol] listening on uart port: uart4(/dev/ttyS4)
+-- [I] [Maix Comm Protocol] exit...
+-- [I] [Maix Comm Protocol] exit success
+-- [I] read key thread exit
+/maixapp/apps/toolbox_console/main.py
+toolbox_console
+
+2026-12-30T23:26:31+08:00
+active
+inactive
+  13395       1 /maixapp/apps/launcher/launcher_daemon
+  13396   13395 python3 /maixapp/apps/toolbox_console/main.py
+lrwx------ 1 root             root             64 Dec 30 23:26 /proc/13396/fd/18 -> /dev/fb0
+lr-x------ 1 root             root             64 Dec 30 23:26 /proc/13396/fd/27 -> /dev/input/event1
+lr-x------ 1 root             root             64 Dec 30 23:26 /proc/13396/fd/4 -> /dev/input/event0
+4: uart:16550A mmio:0x06081000 irq:9 tx:51 rx:317 brk:1 RTS|CTS|DTR
+   404 275296 /root/pineacam/logs/agv.log
+inactive
+inactive
+free
+4: uart:16550A mmio:0x06081000 irq:9 tx:51 rx:317 brk:1 RTS|CTS|DTR

@@ -3,3 +3,6 @@ docs/evidence/v2/* text eol=lf
 docs/evidence/v3/* text eol=lf
 docs/evidence/v3/stage8/* text eol=lf
 docs/evidence/v4/* text eol=lf
+docs/evidence/v6/*.txt text eol=lf
+docs/evidence/v6/*.json text eol=lf
+docs/evidence/v6/*.jsonl text eol=lf

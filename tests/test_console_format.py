@@ -1,8 +1,9 @@
 """Offline control sequencing and formatting. No MaixPy renderer or UART."""
+import sys
 import threading
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from app.toolbox_console import main as console
 
@@ -40,6 +41,43 @@ class ConsoleTest(unittest.TestCase):
                 pad.run()
             request.assert_called_once_with(job)
             self.assertIn("timeout", pad.fault)
+
+    def test_gui_passes_all_buttons_through_and_releases_uart(self):
+        for name, (x, y, w, h) in console.BUTTONS.items():
+            with self.subTest(name=name):
+                maix = Mock()
+                maix.app.need_exit.side_effect = [False, True]
+                maix.touchscreen.TouchScreen.return_value.read.return_value = (x+w//2, y+h//2, True)
+                pad = console.Controls()
+                pad.poll_at = float("inf")
+                jobs = []
+
+                def draw(*args):
+                    with pad.wake:
+                        jobs.append(pad._next(time.monotonic()))
+
+                with patch.dict(sys.modules, {"maix": maix}), patch.object(console, "Controls", return_value=pad), \
+                     patch.object(threading, "Thread") as worker, patch.object(console, "render", draw), \
+                     patch.object(console, "request_agv") as request:
+                    worker.return_value.is_alive.return_value = False
+                    console.run_gui()
+                maix.comm.rm_default_comm_listener.assert_called_once_with()
+                self.assertEqual(jobs, [name])
+                request.assert_called_once_with("release")
+
+    def test_render_unlocked_controls_and_truthful_ack(self):
+        for accepted, status, note in ((None, "NO PEER ACK", "无有效回执"),
+                                       (False, "ACK REJECTED", "对端已拒绝"),
+                                       (True, "ACK OK", "对端已确认")):
+            image = Mock()
+            image.string_size.return_value = (80, 16)
+            ack = None if accepted is None else dict(acceptance=accepted, seq=1, rx_ok_count=2)
+            canvas = console.render(image, console.Palette(image), dict(peer_ack=ack, transport_ok=True))
+            labels = [c.args[2] for c in canvas.draw_string.call_args_list]
+            self.assertTrue(set(console.LABELS.values()).issubset(labels))
+            self.assertFalse(any("锁" in t or "仅授权" in t for t in labels))
+            self.assertTrue(any(t.startswith(status) for t in labels))
+            self.assertIn("本机写入  /  %s  /  车辆动作未验证" % note, labels)
 
     def test_button_centers_and_gaps(self):
         for x, y, expected in ((220, 180, "forward"), (220, 330, "backward"),

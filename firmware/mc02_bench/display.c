@@ -1,12 +1,11 @@
 // DM MC02 LCD: SPI1 TX only, 280 x 240, RGB565. No framebuffer or DMA.
 #include "stm32h723xx.h"
 #include "bench.h"
-#include <string.h>
 
-enum { WIDTH = 280, ROWS = 10, COLS = 20, GLYPH_W = 12, GLYPH_H = 24 };
+enum { WIDTH = 280, GLYPH_W = 12, GLYPH_H = 24 };
 volatile uint32_t agv_lcd_ready, agv_lcd_fault, agv_lcd_updates, agv_lcd_bytes;
 volatile uint32_t agv_lcd_ms, agv_lcd_max_line_ms;
-volatile char agv_lcd_text[ROWS][COLS+1]; // Last completed lines, not panel readback.
+volatile BenchScreen agv_lcd_text; // Last completed lines, not panel readback.
 
 #define LCD_RES_Clr() (GPIOB->BSRR = GPIO_BSRR_BR11)
 #define LCD_RES_Set() (GPIOB->BSRR = GPIO_BSRR_BS11)
@@ -100,75 +99,19 @@ void display_init(void) {
     if (!agv_lcd_fault) agv_lcd_ready = 1;
 }
 
-// Twenty cells leave 20 pixels at each edge. Each row has a trailing NUL for SWD.
-static char lines[ROWS][COLS+1];
 static uint16_t status_bg;
-static void number(unsigned row, unsigned end, uint32_t value) {
-    do {
-        lines[row][--end] = '0' + value % 10;
-        value /= 10;
-    } while (value && end);
-}
-
-static void label(unsigned row, unsigned at, const char *text) {
-    while (*text && at < COLS) lines[row][at++] = *text++;
-}
-
-// Never let a large edge count overwrite a label or the other field.
-static void compact(unsigned row, unsigned end, uint32_t value) {
-    if (value > 999999) label(row, end-6, "++++++");
-    else number(row, end, value);
-}
-
-static void pad_row(unsigned row, unsigned pin, uint32_t idr, uint32_t falls, uint32_t rises) {
-    label(row, 0, "PE  : F      R");
-    lines[row][2] = '0' + pin;
-    lines[row][3] = (idr & (1u << pin)) ? 'H' : 'L';
-    compact(row, 13, falls);
-    compact(row, 20, rises);
-}
-
-static void snapshot(uint32_t now) {
-    for (unsigned i=0; i<ROWS; ++i) memset(lines[i], ' ', COLS);
-    uint32_t errors = agv_rx_crc_err + agv_rx_format_err + agv_rx_overrun + agv_tx_timeout;
-    unsigned classified = agv_rx_accepted || agv_rx_rejected;
-    const char *state;
-    if (classified) {
-        state = agv_last_status ? "RX REJECT" : "RX OK STOP";
-        status_bg = agv_last_status ? 0xb120 : 0x034c;
-        label(8, 0, "SEQ     STATUS");
-        number(8, 7, agv_last_seq);
-        number(8, 18, agv_last_status);
-    } else {
-        state = errors ? "LINK ERROR" : agv_rx_bytes ? "RX DATA" : "WAIT RX";
-        status_bg = errors ? 0xb120 : 0x32c4;
-        label(8, 0, "SEQ --- STATUS  --");
-    }
-    label(0, 4, "AGV BENCH V3");
-    label(1, (COLS - strlen(state))/2, state);
-    label(2, 0, "RX BYTES"); number(2, COLS, agv_rx_bytes);
-    label(3, 0, "ACK TX"); number(3, COLS, agv_ack_tx);
-    label(4, 0, "OK        ACC");
-    compact(4, 9, agv_rx_frames_valid); compact(4, COLS, agv_rx_accepted);
-    label(5, 0, "RJ        ERR");
-    compact(5, 9, agv_rx_rejected); compact(5, COLS, errors);
-    uint32_t idr = GPIOE->IDR;
-    pad_row(6, 2, idr, agv_pe2_falls, agv_pe2_rises);
-    pad_row(7, 3, idr, agv_pe3_falls, agv_pe3_rises);
-    label(9, 1, "UART10  UP       S"); number(9, 18, now/1000);
-}
 
 static void scanline(unsigned row, unsigned y) {
     static uint8_t buf[2*WIDTH];
     uint16_t bg = row == 0 ? 0x118a : row == 1 ? status_bg : row%2 ? 0x0863 : 0x10c5;
-    unsigned left = (WIDTH - COLS * GLYPH_W)/2;
+    unsigned left = (WIDTH - LCD_COLS * GLYPH_W)/2;
     for (unsigned x=0; x<WIDTH; ++x) {
         uint16_t pixel = bg;
         if (x >= left && x < WIDTH-left) {
             unsigned col = (x-left)/GLYPH_W, bit = (x-left)%GLYPH_W;
-            const uint8_t *glyph = ascii_2412[lines[row][col]-' '];
+            const uint8_t *glyph = ascii_2412[agv_lcd_pending[row][col]-' '];
             if (glyph[2*y + bit/8] & (1u << (bit%8)))
-                pixel = (row >= 2 && col >= 10 && row < 8) ? 0x57ff : 0xffff;
+                pixel = (row >= 3 && row <= 5) ? 0x57ff : 0xffff;
         }
         buf[2*x] = pixel >> 8;
         buf[2*x+1] = pixel & 255;
@@ -179,20 +122,20 @@ static void scanline(unsigned row, unsigned y) {
 }
 
 void display_step(void) {
-    static unsigned row = ROWS, y, changed;
+    static unsigned row = LCD_ROWS, y, changed;
     static uint32_t last;
     if (!agv_lcd_ready) return;
     uint32_t start = bench_ms();
-    if (row == ROWS) {
+    if (row == LCD_ROWS) {
         if (start - last < 200) return;
         last = start;
-        snapshot(start);
+        status_bg = bench_layout(start, GPIOE->IDR);
         row = changed = 0;
     }
     if (y == 0) {
         unsigned i = 0;
-        while (i < COLS && agv_lcd_text[row][i] == lines[row][i]) ++i;
-        if (i == COLS) {
+        while (i < LCD_COLS && agv_lcd_text[row][i] == agv_lcd_pending[row][i]) ++i;
+        if (i == LCD_COLS) {
             ++row;
             goto finish;
         }
@@ -202,13 +145,13 @@ void display_step(void) {
     uint32_t elapsed = bench_ms() - start;
     if (elapsed > agv_lcd_max_line_ms) agv_lcd_max_line_ms = elapsed;
     if (++y == GLYPH_H) {
-        for (unsigned i=0; i<COLS; ++i) agv_lcd_text[row][i] = lines[row][i];
+        for (unsigned i=0; i<LCD_COLS; ++i) agv_lcd_text[row][i] = agv_lcd_pending[row][i];
         ++row;
         y = 0;
         changed = 1;
     }
 finish:
-    if (row == ROWS && changed) {
+    if (row == LCD_ROWS && changed) {
         agv_lcd_ms = bench_ms();
         ++agv_lcd_updates;
     }

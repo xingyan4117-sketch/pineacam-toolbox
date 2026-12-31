@@ -1,0 +1,32 @@
+2026-12-30T23:26:13+08:00
+tools_server.py: OK
+main.py: OK
+app.yaml: OK
+o5_tools_snippet.json: OK
+app.info deployed; backup OK
+tools_server.py deployed; backup OK
+main.py deployed; backup OK
+app.yaml deployed; backup OK
+o5_tools_snippet.json deployed; backup OK
+o5_config.json deployed; backup OK
+o5: only agv_command.description changed
+99a09c5912e0510c0f84d3430703c945109e4616306b160d218f51028b159560  /root/pineacam/bin/tools_server.py
+2f393bc2a6b56a49a30fd111322a27db6a85f92d15c4c478acac38001ea56929  /root/pineacam/bin/agv_protocol.py
+89c838c5c3e16c5c878f9b70546468efa5430268a6363d6a4b6b5b61e531668a  /maixapp/apps/toolbox_console/main.py
+0db8197dc643de814a85271f04d03f7b606791bc5f4daa11f9411a16629a1d41  /maixapp/apps/toolbox_console/app.yaml
+990858667627b209377d550e6ac9109b9f8c8e613c23f510fd38f99192269018  /root/pineacam/o5_tools_snippet.json
+
+[basic]
+version=1
+
+[toolbox_console]
+name=AGV UART Console
+name[zh]=AGV 串口控制台
+version=0.3.0
+icon=icon.png
+author=PineaCam Toolbox contributors
+desc=PineCAM-AGV v1 DRAFT: UART4 hold-to-send controls. Shows accepted, rejected or missing ACKs. Motion unverified.
+desc[zh]=PineCAM-AGV v1 DRAFT（项目草案）：UART4 按住发送、松手请求停止。显示本机收发和对端确认、拒绝或无回执；车辆动作未验证。
+exec=main.py
+4: uart:16550A mmio:0x06081000 irq:9 tx:51 rx:317 brk:1 RTS|CTS|DTR
+   404 275296 /root/pineacam/logs/agv.log

@@ -1,0 +1,5 @@
+before 1048576 f69094a0d23ccca3c89286f3a0d43b5619d309c97466c30ae3ff72afabbccf18
+HEX payload 13824 99facf164ae943885014fa205bbdb12a0729c0bceecc5b6ff54197aa09716a8f
+after 1048576 88a1152f78c4909968548e75c77518a6c18fa27bf28bbcbca375b3c2f58eda54
+unchanged offset 0x20000..0xfffff 917504 d7911426c8300ad977de759158476ba73b570f349dcc14f41e428e6c8a3f5a0a
+0 differing bytes vs expected full image; sector 0 remainder all FF. Original backup pair rechecked.

@@ -42,6 +42,8 @@ def request_agv(job):
     try:
         if status:
             conn.request("GET", "/agv/status", headers=headers)
+        elif job == "release":
+            conn.request("POST", "/agv/release", "{}", headers)
         else:
             conn.request("POST", "/agv/command", json.dumps({"action": job}), headers)
         response = conn.getresponse()
@@ -50,7 +52,7 @@ def request_agv(job):
             raise OSError("HTTP %s: %s" % (response.status, data.get("error", "请求失败")))
         if data.get("backend") != "posix-termios" or data.get("protocol_label") != "DRAFT":
             raise ValueError("后端或草案标记不匹配: %s" % data.get("backend"))
-        if not status and (data.get("transport_ok") is not True or data.get("action") != job):
+        if job not in ("status", "release") and (data.get("transport_ok") is not True or data.get("action") != job):
             raise OSError(data.get("error") or "未确认本机写入")
         return data
     finally:
@@ -144,7 +146,7 @@ class Controls:
                             self.state["last_rx_hex"] = data["rx_hex"]
             except Exception as exc:
                 with self.wake:
-                    self.state["peer_ack"] = None
+                    self.state.update(peer_ack=None, transport_ok=False)
                     message = "%s: %s" % (job, exc)
                     if self.held or job not in ("status", "stop", "estop"):
                         self._brake()
@@ -246,24 +248,41 @@ def render(image, pal, state, active=None, fault=""):
     if error:
         text(16, 129, error, pal.red, BODY, limit=608)
     else:
-        text(16, 129, "台架锁定  /  仅授权单次停止", pal.dim)
+        text(16, 129, "按住方向发送  /  松手停止", pal.dim)
         text(624, 129, "最近写入  ·  " + LABELS.get(state.get("last_action"), "--"), pal.text, BODY, "right")
 
     for name, (x, y, w, h) in BUTTONS.items():
         down = name == active
-        if name != "stop":
-            rect(x, y, w, h, pal.key)
-            text(x + w // 2, y + h // 2 - 11, LABELS[name] + " (锁)", pal.dim, BODY, "center")
-            continue
-        rect(x, y, w, h, pal.blue if down else pal.amber)
-        text(x + w // 2, y + 16, LABELS[name], pal.bg, MEDIUM, "center")
+        if name == "estop":
+            rect(x, y, w, h, pal.red if down else pal.danger)
+            rect(x, y, w, h, pal.red, 2)
+            col = pal.bg if down else pal.text
+            canvas.draw_circle(x + w // 2, y + 57, 27, col, thickness=3)
+            rect(x + w // 2 - 13, y + 53, 26, 8, col)
+            text(x + w // 2, y + 94, LABELS[name], col, LARGE, "center")
+            text(x + w // 2, y + 143, "E-STOP", col, BODY, "center")
+        else:
+            stop = name == "stop"
+            rect(x, y, w, h, pal.blue if down else pal.amber if stop else pal.key)
+            if not down and not stop:
+                rect(x, y, w, h, pal.line, 1)
+            text(x + w // 2, y + 16, LABELS[name], pal.bg if down or stop else pal.text,
+                 MEDIUM, "center")
 
     rect(16, 373, 608, 66, pal.panel)
     text(28, 380, "TX", pal.blue)
     text(65, 380, spaced_hex(state.get("last_tx_hex")), pal.text, SMALL)
     text(28, 408, "RX", pal.amber)
     text(65, 408, spaced_hex(state.get("last_rx_hex")), pal.dim, SMALL, limit=545)
-    note = "最近帧已获对端确认  /  车辆动作未验证" if accepted else "本机写入  /  线上 TX、MC02 接收、车辆动作均未验证"
+    if accepted is True:
+        note = "本机写入  /  对端已确认"
+    elif accepted is False:
+        note = "本机写入  /  对端已拒绝"
+    elif state.get("transport_ok"):
+        note = "本机写入  /  无有效回执"
+    else:
+        note = "本机写入未确认"
+    note += "  /  车辆动作未验证"
     text(16, 448, note, pal.dim, SMALL)
     text(624, 448, time.strftime("%H:%M:%S"), pal.dim, SMALL, "right")
     return canvas
@@ -287,7 +306,7 @@ def run_gui():
             now = time.monotonic()
             try:
                 x, y, pressed = ts.read()
-                controls.touch(x, y, pressed and hit_test(x, y) == "stop", now)
+                controls.touch(x, y, pressed, now)
             except Exception as exc:
                 controls.finish("触摸错误: %s" % exc)
                 disp.show(render(image, pal, *controls.snapshot()))
@@ -302,6 +321,12 @@ def run_gui():
     finally:
         controls.finish()
         worker.join(1.5)
+        # Return UART4 to the desktop after the last brake, without sending again.
+        if not worker.is_alive():
+            try:
+                request_agv("release")
+            except Exception as exc:
+                print("UART release: %s" % exc, flush=True)
 
 
 def main():

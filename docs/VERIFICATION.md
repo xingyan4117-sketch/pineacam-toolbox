@@ -1,3 +1,42 @@
+# 第 12 阶段 · 2026-12-30 · UTC+8 · BENCH v4 与 PineCAM 六键
+
+**通过：无电机台架 UART4 ↔ USART10，STOP 接受、FORWARD 拒绝、最终 STOP 接受。** 基线 `fcb57d7`。操作者确认未连接电机和动力，授权取消 PineCAM 发送限制。六个动作共用本机 POSIX 后端，不读许可目录；MC02 的 `protocol.c` 未改，只有 STOP 返回 00。未启用电机、CAN 或运动输出。新证据在 [v6](evidence/v6/)，v5 及更早目录未修改。
+
+## 固件和串口基线
+
+- [原机双备份和 v3 产物](evidence/v6/preflight.txt)实读无误。协议和厂商 `dm_lcd.inc` 在本地含 CRLF，统一 LF 后与 v3 记录一致。[Keil 6.24 重建](evidence/v6/build.txt) 0 错误、0 警告；[v4 符号和哈希](../firmware/mc02_bench/README.md)。仅在隔离副本构建 BENCH，未链接旧主循环或 CAN 驱动。
+- Horco `507211265640`，SWD DPIDR `0x6ba02477`，ID `0x10016483`、1024 KiB。[烧录前整片](evidence/v6/before.txt)与 v3 的 SHA-256 相同。[写入校验](evidence/v6/flash.txt) 13,824 B，reset run；[再次连接独立回读](evidence/v6/readback.txt)，[整片比对](evidence/v6/compare.txt)零差异：HEX 载荷、首扇区剩余 FF、其余旧字节。未改选项或保护。
+- [入场](evidence/v6/entry.txt) `maixcam2-943c`，192.168.137.35，桌面独占 ttyS4。暂停两服务后首次[采集检查](evidence/v6/paused.txt)未及时看到 READY，未触发烧录；[该窗口收 0 B 且已释放](evidence/v6/capture-precheck.txt)。第二次确认 O_RDONLY 独占 READY 后才刷写。PineCAM [实收 5 条 v4 启动串](evidence/v6/heartbeat.txt)共 80 B，TX 保持 51，RX 237→317。与协议 ACK 分开计数。
+- 按本次 map 读取 `0x24000068` 起 139 个小端 32 位字，另读 ticks、RCC、GPIOE 和 BRR，未读 RDR。每个 `*-decoded.json` 的原始 DAP 数据见同名去掉 `-decoded` 的 `.txt`。[WAIT](evidence/v6/wait-decoded.json) → [发帧前](evidence/v6/pre-stop-decoded.json) LCD 更新 59→185，ready=1、fault=0，RX、ACK=0。`agv_lcd_pending` 是待画页，`agv_lcd_text` 是已写到 SPI 的行，不能代替实物照片。
+
+## 部署与发送边界
+
+[部署](evidence/v6/deploy.txt)核对工具服务、协议、控制台 0.3.0、app.yaml 与工具片段的 SHA-256。保留原应用 ID、顺序和 `exec=main.py`。更新现有 o5 配置时只改 `agv_command.description`，配置及备份留在板上。[原 launcher 启动检查](evidence/v6/launcher-check.txt)期间工具服务暂停，控制台 PID 13396 打开屏幕和输入设备，未持有 ttyS4。随后暂停 launcher，先在截图进程导入 MaixPy 并移除默认监听，再启动[新服务 PID 13549](evidence/v6/service.txt)。服务开口前无持有者，开口后只有 13549/fd/5。未创建 permit。
+
+板内单次脚本调用已部署的 `Controls.touch`，按键中心分别为 (220,260)、(220,180)、(220,260)，各只取一次 `_next`，将动作 POST 至 `127.0.0.1:8000/agv/command`。每次检查 PID、独占、计数、日志行数和上一步 DAP；本地及板端均记录单次尝试。未启动连发线程、重试或执行物理手指点击。HTTP 200 表示请求处理成功，`acceptance` 区分对端接受与拒绝。三条 `peer_received=true`，`ack_error`、`wire_tx`、`vehicle_motion` 均为 null。
+
+| 时间 / HTTP 与内核 | seq / 动作 | `sent_hex` = `last_frame` = LCD 三行去空格 | 真实 `rx_raw` / ACK | status / acceptance / count |
+|---|---|---|---|---|
+| [23:27:17](evidence/v6/stop-http.txt) | 0 / [STOP](evidence/v6/stop.jsonl) | `A55A0100010000000000000006006F425A` | `5AA5010000010000001B3FA5` | 00 / true / 1 |
+| [23:27:29](evidence/v6/forward-http.txt) | 1 / [FORWARD](evidence/v6/forward.jsonl) | `A55A010101960000000000000600E22C5A` | `5AA501010302000000B50FA5` | 03 / false / 2 |
+| [23:28:10](evidence/v6/final-stop-http.txt) | 2 / [STOP](evidence/v6/final-stop.jsonl) | `A55A010201000000000000000600DCE25A` | `5AA5010200030000003359A5` | 00 / true / 3 |
+
+| DAP 已写 LCD 状态 | 内核 TX / RX（累计 B） | MCU RX 字节 / valid / accepted / rejected / ACK TX | PE2 降/升 | PE3 降/升 |
+|---|---|---|---|---|
+| [RX OK STOP S0](evidence/v6/stop-decoded.json) | 51→68 / 317→329 | 17 / 1 / 1 / 0 / 1 | 33/33 | 282/282 |
+| [RX REJECT FWD S1](evidence/v6/forward-decoded.json) | 68→85 / 329→341 | 34 / 2 / 1 / 1 / 2 | 68/68 | 311/311 |
+| [RX OK STOP S2](evidence/v6/final-stop-decoded.json) | 85→102 / 341→353 | 51 / 3 / 2 / 1 / 3 | 100/100 | 340/340 |
+
+原始 RAM：[STOP](evidence/v6/stop.txt) · [FORWARD](evidence/v6/forward.txt) · [最终 STOP](evidence/v6/final-stop.txt)。三次均为 `T01 F06 CRC OK 17B`；CRC、格式、溢出、UART 错误、TX 超时和 LCD fault 全零。`RCC_APB1HENR=0`，GPIOC 时钟关闭。内核逐帧增加 17/12 B。日志从 404 行 275296 B 增至 407 行 277781 B，三条 JSONL 按时间拼接的 SHA-256 与板端最后三行相同。
+
+## 截图、交接及未测项
+
+- 使用已释放监听的进程运行原版部署文件 `main.py --shot`，仅 GET 实时状态。[截图日志](evidence/v6/shot.txt)与[板端 PNG](console.png) SHA-256 `7f4eea8e9a9d612a8a0d0743531ddadbdf8d4c9eaba4bfa473cfd8d889bc34a4`。目视确认 UART4、六键无锁、黄停红急停、TX 3 帧 / RX 36 B、ACK OK seq=2 count=3、完整 TX/RX 和「本机写入 / 对端已确认 / 车辆动作未验证」。旧 [Stage11 截图](evidence/v6/stage11-console.png)原样保留。
+- [交接](evidence/v6/restore.txt)：通过控制台 `request_agv("release")` 关闭工具服务的串口，确认无人持有后再启动桌面。最后 ACK 和计数仍在，`uart_open=false` 正常。[23:29:29 复核](evidence/v6/final.txt)两服务 active、enabled；仅桌面 PID 14015 持口，内核仍为 102/353，日志未增。[延后 DAP](evidence/v6/late-decoded.json)刷新 268→347，最终 STOP S2 未变。无额外命令。
+- [40 项主机自检全部通过](evidence/v6/tests.txt)，覆盖六键、超时后的单次补停、急停抢占、独占冲突、严格 ACK、C 解析及 LCD 格式。未验证手指触摸与延迟、实物坏帧/断线等负例、o5 Function Call、车辆动作或电机反馈；未独立采集物理波形。等待操作者补充 v4 STOP 成功及 FORWARD 拒绝的面板实拍。
+
+以下为各阶段当时的状态，包含第 9 阶段事故和临时锁定记录。
+
 # 第 11 阶段 · 2026-12-30 · UTC+8 · 换线后双向帧和 ACK 通过
 
 **仅限未接电机、无动力台架。** 基线 `55b1a5e`，操作者再次换线；未刷写或调整保护。[入场](evidence/v5/entry.txt) SSH maixcam2-943c 192.168.137.35，两服务 active，无许可。工具服务 PID 7481 在上轮恢复时已重启，进程 TX=0，故本次实际 seq=0。后端与协议按 LF 核对提交哈希一致。[Horco 507211265640](evidence/v5/baseline.txt) 运行 BENCH v3，[基线](evidence/v5/baseline-decoded.txt) WAIT RX、RX/ACK=0。RAM 按 [map](evidence/v3/build.txt) 解码。
@@ -5,7 +44,7 @@
 1. 暂停 launcher，[raw O_RDONLY 独占采集 16 s](evidence/v5/heartbeat.txt)，就绪后 DAP reset run。115200 8N1，`AGV_BENCH_V3_1` 至 `_5` 各带 CR LF，共 80 B，ttyS4 TX 34 不变，RX 145→225。[发送前](evidence/v5/pre1-decoded.txt) PE3 升/降各 256，PE2 和 MCU RX 为零。
 2. [唯一一次请求及完整日志增量](evidence/v5/stop1.txt)：采集器释放后无持有者，服务按需开口。原子 mkdir `/run/pineacam-stop-once`，本机 POST `/agv/command` `{"action":"stop"}`，许可已消耗，仅 7481/fd/5 持口。HTTP 200，transport_ok=true，TX 34→51、RX 225→237。发送 `A55A0100010000000000000006006F425A`；[日志](evidence/v5/stop.jsonl) rx_raw=rx_hex=`5AA5010000010000001B3FA5`，peer_received=true，peer_ack 实际字段 acceptance=true，status=0、seq=0、rx_ok_count=1（复位后 0→1）。成功即停。
 3. [即时 RAM](evidence/v5/post1.txt) / [解码](evidence/v5/post1-decoded.txt)：last_frame 逐字节相同，RX 17 B、valid/accepted/ack_tx 各 1，seq/status=0/0，拒绝、CRC、格式、溢出、UART 错误及 TX 超时全零。PE2 升降各 33，PE3 各 282。LCD `RX OK STOP`、ACC 1、ACK TX 1，fault=0；[延后复读](evidence/v5/late-mcu-decoded.txt) 一致。RAM 不是实拍。
-4. 首次截图页脚仍写接收未验证。仅更新已提交的 UI `d13b5b9`，按真实 acceptance 显示确认。[只读重拍及 SHA-256](evidence/v5/updated-shot.txt) · [板端截图](console.png)：目视确认 UART4 /dev/ttyS4 已打开、TX 1 帧、RX 12 B、ACK OK seq=0 count=1、最近停止、完整双帧、六键和锁定提示。旧 UART2 图另存，历史照片保留。
+4. 首次截图页脚仍写接收未验证。仅更新已提交的 UI `d13b5b9`，按真实 acceptance 显示确认。[只读重拍及 SHA-256](evidence/v5/updated-shot.txt) · [板端截图](evidence/v6/stage11-console.png)：目视确认 UART4 /dev/ttyS4 已打开、TX 1 帧、RX 12 B、ACK OK seq=0 count=1、最近停止、完整双帧、六键和锁定提示。旧 UART2 图另存，历史照片保留。
 5. [静默](evidence/v5/quiet.txt) 后[启动 launcher](evidence/v5/restore.txt) 出现双持，重启工具服务释放其 FD。[最终](evidence/v5/final.txt) 两服务 active，仅桌面持口，进程状态清零，许可不存在。内核 51/237、日志 404 行 275296 B 保持不变。方向与急停禁用，STOP 默认拒绝。[34 项测试通过](evidence/v5/tests.txt)。
 
 未独立测波形，未验证实物负例、触摸、o5 Function Call、电机反馈或任何车辆动作；未操作 CAN。LCD 成功状态待操作者上传实拍。以下各阶段结论及截图路径均按当时状态记录。

@@ -1,0 +1,23 @@
+2026-12-30T23:28:11+08:00
+-- [I] [Maix Comm Protocol] auto set pinmap A21 to UART4_TX for uart4
+-- [I] [Maix Comm Protocol] auto set pinmap A22 to UART4_RX for uart4
+-- [I] [Maix Comm Protocol] listening on uart port: uart4(/dev/ttyS4)
+-- [I] [Maix Comm Protocol] exit...
+-- [I] [Maix Comm Protocol] exit success
+READY, Maix listener released before UART owner opens, PID 13529
+['/maixapp/apps/toolbox_console/main.py', '--shot', '/root/pineacam/logs/bench-v4-console.png']
+saved /root/pineacam/logs/bench-v4-console.png
+7f4eea8e9a9d612a8a0d0743531ddadbdf8d4c9eaba4bfa473cfd8d889bc34a4  /root/pineacam/logs/bench-v4-console.png
+2026-12-30T23:28:12+08:00
+maixcam2-943c
+10.9.64.1 10.9.65.1 192.168.137.35
+active
+inactive
+MainPID=13549
+ActiveEnterTimestamp=Wed 2026-12-30 23:26:50 CST
+  13549       1 python3         /usr/bin/python3 /root/pineacam/bin/tools_server.py
+lrwx------ 1 root             root             64 Dec 30 23:27 /proc/13549/fd/5 -> /dev/ttyS4
+4: uart:16550A mmio:0x06081000 irq:9 tx:102 rx:353 brk:1 RTS|CTS|DTR
+permit_absent
+{"protocol": "PineCAM-AGV v1 DRAFT（项目草案）", "protocol_label": "DRAFT", "backend": "posix-termios", "uart_id": 4, "format": "8N1", "flow_control": "none", "device": "/dev/ttyS4", "baud": 115200, "tx_pin": "A21", "rx_pin": "A22", "tx_function": "UART4_TX", "rx_function": "UART4_RX", "ack_protocol": "PineCAM-AGV ACK v1 DRAFT", "rx_raw": "5AA5010200030000003359A5", "ack_error": null, "wire_tx": null, "peer_received": true, "peer_ack": {"acceptance": true, "version": 1, "status": 0, "seq": 2, "rx_ok_count": 3, "raw_hex": "5AA5010200030000003359A5"}, "vehicle_motion": null, "seq": 2, "transport_ok": true, "timestamp": 1798644492.5666647, "uart_open": true, "tx_frames": 3, "rx_bytes": 36, "last_tx_hex": "A55A010201000000000000000600DCE25A", "last_rx_hex": "5AA5010200030000003359A5", "last_action": "stop", "error": null}
+   407 277781 /root/pineacam/logs/agv.log

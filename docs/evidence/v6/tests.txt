@@ -1,0 +1,46 @@
+python -X utf8 -m unittest -v
+test_actions_and_crc_coverage (tests.test_agv_protocol.ProtocolTest.test_actions_and_crc_coverage) ... ok
+test_complete_vector_and_crc_little_endian (tests.test_agv_protocol.ProtocolTest.test_complete_vector_and_crc_little_endian) ... ok
+test_crc_standard_vector (tests.test_agv_protocol.ProtocolTest.test_crc_standard_vector) ... ok
+test_invalid_fields_are_rejected_not_wrapped (tests.test_agv_protocol.ProtocolTest.test_invalid_fields_are_rejected_not_wrapped) ... ok
+test_limits_and_signed_byte_order (tests.test_agv_protocol.ProtocolTest.test_limits_and_signed_byte_order) ... ok
+test_all_actions_seq_wrap_and_jsonl (tests.test_agv_server.ServerTest.test_all_actions_seq_wrap_and_jsonl) ... ok
+test_auth_covers_commands_and_status (tests.test_agv_server.ServerTest.test_auth_covers_commands_and_status) ... ok
+test_auxiliary_tools_without_maix (tests.test_agv_server.ServerTest.test_auxiliary_tools_without_maix) ... ok
+test_busy_posix_never_sends_or_retries (tests.test_agv_server.ServerTest.test_busy_posix_never_sends_or_retries) ... ok
+test_default_posix_all_actions_and_release (tests.test_agv_server.ServerTest.test_default_posix_all_actions_and_release) ... ok
+test_device_open_failure_is_not_silence_from_peer (tests.test_agv_server.ServerTest.test_device_open_failure_is_not_silence_from_peer) ... ok
+test_health_and_idle_status (tests.test_agv_server.ServerTest.test_health_and_idle_status) ... ok
+test_invalid_input_never_calls_write (tests.test_agv_server.ServerTest.test_invalid_input_never_calls_write) ... ok
+test_owner_scan_exempts_only_our_fd (tests.test_agv_server.ServerTest.test_owner_scan_exempts_only_our_fd) ... ok
+test_rx_failure_preserves_successful_write (tests.test_agv_server.ServerTest.test_rx_failure_preserves_successful_write) ... ok
+test_short_write_and_error_code (tests.test_agv_server.ServerTest.test_short_write_and_error_code) ... ok
+test_uninterpreted_bytes_never_count_as_ack (tests.test_agv_server.ServerTest.test_uninterpreted_bytes_never_count_as_ack) ... ok
+test_lcd_receives_whole_frames (tests.test_bench.Offline.test_lcd_receives_whole_frames) ... ok
+test_native_bench (tests.test_bench.Offline.test_native_bench) ... ok
+test_other_owner_after_open_blocks_write_and_status_read (tests.test_bench.Offline.test_other_owner_after_open_blocks_write_and_status_read) ... ok
+test_pairing (tests.test_bench.Offline.test_pairing) ... ok
+test_posix_no_device (tests.test_bench.Offline.test_posix_no_device) ... ok
+test_split_rejected_stale_and_extra (tests.test_bench.Offline.test_split_rejected_stale_and_extra) ... ok
+test_strict_ack (tests.test_bench.Offline.test_strict_ack) ... ok
+test_button_centers_and_gaps (tests.test_console_format.ConsoleTest.test_button_centers_and_gaps) ... ok
+test_device_path_has_one_leading_slash (tests.test_console_format.ConsoleTest.test_device_path_has_one_leading_slash) ... ok
+test_drag_to_another_direction_requires_fresh_press (tests.test_console_format.ConsoleTest.test_drag_to_another_direction_requires_fresh_press) ... ok
+test_estop_during_slow_http_preempts_timeout_fallback (tests.test_console_format.ConsoleTest.test_estop_during_slow_http_preempts_timeout_fallback) ... ok
+test_estop_overrides_pending_stop_until_release (tests.test_console_format.ConsoleTest.test_estop_overrides_pending_stop_until_release) ... ok
+test_gui_passes_all_buttons_through_and_releases_uart (tests.test_console_format.ConsoleTest.test_gui_passes_all_buttons_through_and_releases_uart) ... ok
+test_hold_release_and_heartbeat (tests.test_console_format.ConsoleTest.test_hold_release_and_heartbeat) ... ok
+test_idle_status_and_stop_errors_never_queue_another_stop (tests.test_console_format.ConsoleTest.test_idle_status_and_stop_errors_never_queue_another_stop) ... ok
+test_render_unlocked_controls_and_truthful_ack (tests.test_console_format.ConsoleTest.test_render_unlocked_controls_and_truthful_ack) ... ok
+test_status_and_frame_format (tests.test_console_format.ConsoleTest.test_status_and_frame_format) ... ok
+test_tap_faster_than_worker_never_queues_a_late_direction (tests.test_console_format.ConsoleTest.test_tap_faster_than_worker_never_queues_a_late_direction) ... ok
+test_timeout_stops_once_and_fault_remains_visible (tests.test_console_format.ConsoleTest.test_timeout_stops_once_and_fault_remains_visible) ... ok
+test_touch_loss_and_gui_exit_brake (tests.test_console_format.ConsoleTest.test_touch_loss_and_gui_exit_brake) ... ok
+test_copy_merge_idempotent_and_backup (tests.test_merge_config.MergeConfigTest.test_copy_merge_idempotent_and_backup) ... ok
+test_explicit_replace_order_duplicates_and_backup (tests.test_merge_config.MergeConfigTest.test_explicit_replace_order_duplicates_and_backup) ... ok
+test_update_existing_tool_by_name_not_duplicate (tests.test_merge_config.MergeConfigTest.test_update_existing_tool_by_name_not_duplicate) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 3.208s
+
+OK

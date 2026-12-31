@@ -113,7 +113,7 @@ static void startup_marker(void) {
         return;
     }
     if (now < 750 + 450 * slot) return;
-    uint8_t line[] = "AGV_BENCH_V3_1\r\n";
+    uint8_t line[] = "AGV_BENCH_V4_1\r\n";
     line[sizeof line - 4] += slot++;
     if (transmit(line, sizeof line - 1)) ++agv_heartbeat_tx;
 }

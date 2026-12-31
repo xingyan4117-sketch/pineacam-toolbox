@@ -1,0 +1,86 @@
+2026-12-30T23:23:11.939867+08:00
+UV4 -r BENCH.uvprojx -t BENCH -o build-v4.log
+*** Using Compiler 'V6.24', folder: 'D:\keli5\ARM\ARMCLANG\Bin'
+Rebuild target 'BENCH'
+compiling layout.c...
+compiling display.c...
+compiling protocol.c...
+compiling bench.c...
+compiling system_stm32h7xx.c...
+assembling startup_stm32h723xx.s...
+linking...
+Program Size: Code=8240 RO-data=5576 RW-data=4 ZI-data=27892
+FromELF: creating hex file...
+"BENCH\BENCH.axf" - 0 Error(s), 0 Warning(s).
+Build Time Elapsed:  00:00:01
+--cpu Cortex-M7.fp.dp
+"bench\startup_stm32h723xx.o"
+"bench\system_stm32h7xx.o"
+"bench\bench.o"
+"bench\protocol.o"
+"bench\layout.o"
+"bench\display.o"
+--strict --scatter "BENCH\BENCH.sct"
+--summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
+--info sizes --info totals --info unused --info veneers
+--list "BENCH\BENCH.map" -o BENCH\BENCH.axf
+SHA-256 (binary file, then LF for vendor/protocol if applicable):
+bench.c 0133044f6935189a5d74842dec96536388a7fbcc7285ca85ba5ab8f728ed70b8
+bench.h d2edaa59d36f53ea7e782aa02ed7f5610be3324bc90b2501e967aa74ed85e9f4
+layout.c 40c05d5910d9cbd7e222e73ddfe06084a12a1ace1c74fee082fa02b27590313d
+display.c 35663eac1a5f3030be1fd0a1bce29039e840de16454299edd8466d083a9b0c9b
+protocol.c 5ec019bc1bfc4ce7cd4f2b76251ad951549981ed440b77ad16e2a3a58c0664c4 LF ccb96f57882ca42b9b2fb3f1c65e50da891692dc81a8671fdabb10efe42f9401
+dm_lcd.inc f600e82aa18a887885059006d11eaad6047cf9d1be657a58a22a121b1b2ee84d LF 5f247729cea16eac4b4471d3a91e608325e45191988a0d04507714d8e6015ddf
+startup_stm32h723xx.s 2cf32a40440b72a7e6ce09c7a3f1c39dcf8a2cf1434e44cefb0e3a37cef91195
+../Core/Src/system_stm32h7xx.c d664f6062704dce39255b35a8660a9f7691d555fdd3dedaf8c0ddb11afe1430a
+BENCH.hex 38931 c492b92880995a7b521ae80194392b45d0aecb7d758b4ab803a44f3c6f5f72e3
+BENCH.axf 62604 c9f6010928aabb69cbe8e80aa417c607ef3481beb45d100129674f1a96a020aa
+BENCH.map 118926 83f89cc32d89bab2cdd13df16f30c71a40af9cd5bf382cca447996c14d25f8ef
+Reset_Handler 0x08000399 matches map
+__main 0x080002cd matches map
+Intel HEX checksums / contiguous 0x08000000, 13824 B, SHA256 99facf164ae943885014fa205bbdb12a0729c0bceecc5b6ff54197aa09716a8f
+IRQ8 EXTI2 0x08000641 matches map
+IRQ9 EXTI3 0x08000699 matches map
+IRQ156 USART10 0x08000b41 matches map
+    ticks                                    0x24000cf0   Data           4  bench.o(.bss.ticks)
+    FDCAN1_IT0_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN1_IT1_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN2_IT0_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN2_IT1_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN3_IT0_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN3_IT1_IRQHandler                    0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    FDCAN_CAL_IRQHandler                     0x080003b3   Thumb Code     0  startup_stm32h723xx.o(.text)
+    EXTI2_IRQHandler                         0x08000641   Thumb Code    86  bench.o(.text.EXTI2_IRQHandler)
+    EXTI3_IRQHandler                         0x08000699   Thumb Code    86  bench.o(.text.EXTI3_IRQHandler)
+    USART10_IRQHandler                       0x08000b41   Thumb Code   274  bench.o(.text.USART10_IRQHandler)
+    agv_ack_tx                               0x24000068   Data           4  protocol.o(.bss.agv_ack_tx)
+    agv_heartbeat_tx                         0x2400006c   Data           4  bench.o(.bss.agv_heartbeat_tx)
+    agv_idr_samples                          0x24000070   Data          16  bench.o(.bss.agv_idr_samples)
+    agv_last_frame                           0x24000080   Data          17  protocol.o(.bss.agv_last_frame)
+    agv_last_seq                             0x24000091   Data           1  protocol.o(.bss.agv_last_seq)
+    agv_last_status                          0x24000092   Data           1  protocol.o(.bss.agv_last_status)
+    agv_lcd_bytes                            0x24000094   Data           4  display.o(.bss.agv_lcd_bytes)
+    agv_lcd_fault                            0x24000098   Data           4  display.o(.bss.agv_lcd_fault)
+    agv_lcd_max_line_ms                      0x2400009c   Data           4  display.o(.bss.agv_lcd_max_line_ms)
+    agv_lcd_ms                               0x240000a0   Data           4  display.o(.bss.agv_lcd_ms)
+    agv_lcd_pending                          0x240000a4   Data         210  layout.o(.bss.agv_lcd_pending)
+    agv_lcd_ready                            0x24000178   Data           4  display.o(.bss.agv_lcd_ready)
+    agv_lcd_text                             0x2400017c   Data         210  display.o(.bss.agv_lcd_text)
+    agv_lcd_updates                          0x24000250   Data           4  display.o(.bss.agv_lcd_updates)
+    agv_pe2_edge_ms                          0x24000254   Data           4  bench.o(.bss.agv_pe2_edge_ms)
+    agv_pe2_falls                            0x24000258   Data           4  bench.o(.bss.agv_pe2_falls)
+    agv_pe2_rises                            0x2400025c   Data           4  bench.o(.bss.agv_pe2_rises)
+    agv_pe3_edge_ms                          0x24000260   Data           4  bench.o(.bss.agv_pe3_edge_ms)
+    agv_pe3_falls                            0x24000264   Data           4  bench.o(.bss.agv_pe3_falls)
+    agv_pe3_rises                            0x24000268   Data           4  bench.o(.bss.agv_pe3_rises)
+    agv_rx_accepted                          0x2400026c   Data           4  protocol.o(.bss.agv_rx_accepted)
+    agv_rx_bytes                             0x24000270   Data           4  bench.o(.bss.agv_rx_bytes)
+    agv_rx_crc_err                           0x24000274   Data           4  protocol.o(.bss.agv_rx_crc_err)
+    agv_rx_format_err                        0x24000278   Data           4  protocol.o(.bss.agv_rx_format_err)
+    agv_rx_frames_valid                      0x2400027c   Data           4  protocol.o(.bss.agv_rx_frames_valid)
+    agv_rx_overrun                           0x24000280   Data           4  bench.o(.bss.agv_rx_overrun)
+    agv_rx_rejected                          0x24000284   Data           4  protocol.o(.bss.agv_rx_rejected)
+    agv_tx_timeout                           0x24000288   Data           4  bench.o(.bss.agv_tx_timeout)
+    agv_uart_error_flags                     0x2400028c   Data           4  bench.o(.bss.agv_uart_error_flags)
+    agv_uart_last_isr                        0x24000290   Data           4  bench.o(.bss.agv_uart_last_isr)
+    Execution Region RW_IRAM2 (Exec base: 0x24000000, Load base: 0x080035f8, Size: 0x00006cf8, Max: 0x00020000, ABSOLUTE)

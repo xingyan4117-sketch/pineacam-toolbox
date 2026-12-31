@@ -4,7 +4,7 @@
       "http": [
         {
           "name": "agv_command",
-          "description": "发送一帧 PineCAM-AGV v1 DRAFT（项目草案）：前进、后退、左转、右转、停止或急停。transport_ok 只说明本机写入，peer_ack 为 null 时无回执，不能声称 MC02 已接收或车辆已动作。",
+          "description": "发送一帧 PineCAM-AGV v1 DRAFT（项目草案）：前进、后退、左转、右转、停止或急停。transport_ok 仅代表本机写入；peer_ack 为 null 表示无有效回执，acceptance 为 false 表示对端拒绝。MC02 BENCH v4 仅接受停止，其他动作含急停均拒绝。回执不证明车辆动作。",
           "url": "http://127.0.0.1:8000/agv/command",
           "parameters": {
             "type": "object",

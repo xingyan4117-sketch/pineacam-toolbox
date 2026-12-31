@@ -51,8 +51,9 @@ groups.clear()
 group = ET.SubElement(groups, 'Group')
 ET.SubElement(group, 'GroupName').text = 'BENCH'
 files = ET.SubElement(group, 'Files')
-for path in ('startup_stm32h723xx.s', '../Core/Src/system_stm32h7xx.c', 'bench.c', 'protocol.c', 'display.c'):
-    if path in ('bench.c', 'protocol.c', 'display.c'):
+sources = ('bench.c', 'protocol.c', 'layout.c', 'display.c')
+for path in ('startup_stm32h723xx.s', '../Core/Src/system_stm32h7xx.c', *sources):
+    if path in sources:
         shutil.copyfile(Path(__file__).with_name(path), mdk / path)
     item = ET.SubElement(files, 'File')
     ET.SubElement(item, 'FileName').text = Path(path).name

@@ -1,7 +1,10 @@
 """Test-only vectors. No physical ports."""
 import binascii
 import os
+import shutil
 import struct
+import subprocess
+from pathlib import Path
 import sys
 import tempfile
 import unittest
@@ -83,12 +86,54 @@ class Offline(unittest.TestCase):
                 server.PosixPort('/dev/ttyS4')
             self.assertEqual(close.call_count,2)
 
+    def test_other_owner_after_open_blocks_write_and_status_read(self):
+        port = server.PosixPort.__new__(server.PosixPort)
+        port.fd, port.device = 42, '/dev/ttyS4'
+        with patch.object(server, 'check_owner', side_effect=OSError('busy')) as check, \
+             patch.object(os, 'write') as write, patch.object(server.select, 'select') as select:
+            with self.assertRaisesRegex(OSError, 'busy'):
+                port.write(b'never sent')
+            check.assert_called_once_with('/dev/ttyS4', 42)
+            with self.assertRaisesRegex(OSError, 'busy'):
+                port.read(64, 0)
+            write.assert_not_called()
+            select.assert_not_called()
+
+    @unittest.skipUnless(shutil.which('gcc'), 'requires native gcc')
+    def test_lcd_receives_whole_frames(self):
+        root = Path(__file__).resolve().parents[1]
+        fw = root / 'firmware/mc02_bench'
+        actions = [('stop', 'OK STOP'), ('forward', 'REJECT FWD'), ('estop', 'REJECT ESTOP'),
+                   ('left', 'REJECT LEFT'), ('right', 'REJECT RIGHT'), ('backward', 'REJECT BACK')]
+        frames = [proto.frame_for_action(name, seq).encode()[0]
+                  for seq, (name, _) in enumerate(actions, 250)]
+        bad = bytearray(frames[0])
+        bad[14] ^= 1
+        with tempfile.TemporaryDirectory() as d:
+            exe = Path(d) / 'screen.exe'
+            subprocess.run(['gcc', '-Wall', '-Werror', '-I', fw, fw/'protocol.c', fw/'layout.c',
+                            root/'tests/screen.c', '-o', exe], check=True)
+            raw = b''.join([*frames, bad]).hex(' ')
+            rows = subprocess.check_output([exe], text=True, input=raw).splitlines()
+        self.assertEqual(len(rows), 90)
+        self.assertTrue(all(len(row) == 20 for row in rows))
+        self.assertEqual(rows[0].strip(), 'AGV BENCH V4')
+        self.assertEqual(rows[1].strip(), 'WAIT RX')
+        for i, ((_, summary), frame) in enumerate(zip(actions, frames), 1):
+            page = rows[10*i:10*i+10]
+            self.assertEqual(page[1].split(), ['RX', *summary.split(), 'S%d' % frame[3]])
+            self.assertEqual(page[2].strip(), 'T%02X F%02X CRC OK 17B' % (frame[4], frame[12]))
+            self.assertEqual([row.strip() for row in page[3:6]],
+                             [frame[j:j+6].hex(' ').upper() for j in (0, 6, 12)])
+            self.assertEqual(page[6].split(), ['RX', str(i), 'ACK', str(i)])
+            self.assertEqual(page[7].split(), ['ACC', '1', 'REJ', str(i-1)])
+        self.assertEqual(rows[71:78], rows[61:68])  # Bad CRC cannot replace the last frame.
+        self.assertEqual(rows[79].split()[:2], ['ERR', '1'])
+        self.assertEqual(rows[86:], ['RX 999999  ACK++++++', 'ACC++++++  REJ++++++',
+                                     'PE2HF999999 R++++++ ', 'ERR++++++  UP++++++S'])
+
+    @unittest.skipUnless(shutil.which('gcc'), 'requires native gcc')
     def test_native_bench(self):
-        import shutil
-        import subprocess
-        from pathlib import Path
-        if not shutil.which('gcc'):
-            self.skipTest('requires native gcc')
         source = Path(__file__).resolve().parents[1]/'firmware/mc02_bench/protocol.c'
         with tempfile.TemporaryDirectory() as d:
             exe = Path(d)/'parser.exe'

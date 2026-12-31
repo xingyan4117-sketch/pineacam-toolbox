@@ -1,3 +1,71 @@
+# MC02 BENCH v4 · STM32H723VGTx · 2026-12-30
+
+**无电机、无动力台架。** v4 把最近一帧的判定和全部 17 B 同屏显示。PineCAM 由操作者授权开放六动作；[protocol.c](protocol.c) 与 Stage11 相同，只有完整合法 STOP 返回 00，其他合法动作（包括 ESTOP）返回 03。未引入电机、动力控制或 CAN 初始化和发送。真机逐帧对照见[第 12 阶段](../../docs/VERIFICATION.md)。
+
+## 显示和读数
+
+[layout.c](layout.c) 在解析主循环内每 200 ms 读取一次已分类的 `agv_last_frame`。`agv_lcd_pending` 是待画快照，[display.c](display.c) 按行完成 SPI 传输后才更新 `agv_lcd_text`。两者均为 10×21 B，每行 20 个 ASCII 字符加 NUL。沿用经哈希核对的官方 LCD 初始化、寻址及 `ascii_2412` 字库，280×240 横屏，字形 12×24，左右各留 20 px。待收时可见 WAIT RX、字节数、CRC 错误、PE3 边沿；复位后最多 5 条 `AGV_BENCH_V4_1` 至 `_5`（CR LF）为启动诊断，独立于 ACK。
+
+- 第 1–3 行：版本、接受或拒绝、动作和十进制序号 S、十六进制 type/flags、CRC OK 和长度。T01 F06 表示速度帧及其标志，不表示获准运行。
+- 第 4–6 行：按线上字节顺序，每行 6 / 6 / 5 B，保留起始、CRC 小端和尾字节，无轮播。坏尾、坏 CRC 或截断不替换前一条完整帧，CRC OK 只指屏上该帧；错误合计另计。CRC 通过但版本或字段错误的完整帧显示 REJECT BAD。
+- 第 7–10 行：RX 有效帧（00 和 03）、ACK 发送完成数、ACC 接受、REJ 拒绝、PE2 的 H/L 与 F/R 降升沿、ERR 合计、UP 秒数。超过六位的计数显示 `++++++`，DAP 可读原计数。PE3、RX 字节、时间戳和 UART 错误等保留在 RAM。LCD 文本反映 SPI 写入，不能代替实拍。
+
+## 构建和 Flash
+
+按下方 v2「资料和构建」使用隔离的 `../_repos/agv-fw-bench` 和 `CtrBoard-H7_LCD`，执行当前 [prepare.py](prepare.py) 后在副本 `src/代码/MDK-ARM` 执行 `UV4.exe -r BENCH.uvprojx -t BENCH -o build-v4.log`。只构建 BENCH。ArmClang 6.24，0 错误、0 警告，Code 8240、RO 5576、RW 4、ZI 27892，RAM 0x6CF8 / 0x20000。仅 startup、system、bench、protocol、layout、display 六个对象；FDCAN 只见启动文件默认入口。IRQ 8 / 9 / 156 分别为 0x08000641 / 0x08000699 / 0x08000B41，与向量表相符。
+
+[原始双备份及 v3 产物](../../docs/evidence/v6/preflight.txt)已复核；[构建日志、哈希和符号](../../docs/evidence/v6/build.txt)同时记录协议和字库文件原始字节与 LF 归一化值。实机 ID 0x10016483，1024 KiB。[烧录](../../docs/evidence/v6/flash.txt)覆盖 0x08000000–0x080035FF，首扇区其余为 FF；[独立回读](../../docs/evidence/v6/readback.txt)和[整片比对](../../docs/evidence/v6/compare.txt)证实从偏移 0x20000 起其余 917504 B 保持原样。v4 产物、私有整片镜像在 `../_repos/agv-mc02-v4-20261230`，不入库。
+
+| 文件 | 字节 | SHA-256 |
+|---|---:|---|
+| `BENCH.hex` | 38931 | `c492b92880995a7b521ae80194392b45d0aecb7d758b4ab803a44f3c6f5f72e3` |
+| `BENCH.axf` | 62604 | `c9f6010928aabb69cbe8e80aa417c607ef3481beb45d100129674f1a96a020aa` |
+| `BENCH.map` | 118926 | `83f89cc32d89bab2cdd13df16f30c71a40af9cd5bf382cca447996c14d25f8ef` |
+| `after.bin` | 1048576 | `88a1152f78c4909968548e75c77518a6c18fa27bf28bbcbca375b3c2f58eda54` |
+
+<details>
+<summary>v4 DAP 符号（小端，地址只适用于上表构建）</summary>
+
+| 符号 | 地址 | 字节 |
+|---|---|---:|
+| `ticks` | `0x24000cf0` | 4 |
+| `agv_ack_tx` | `0x24000068` | 4 |
+| `agv_heartbeat_tx` | `0x2400006c` | 4 |
+| `agv_idr_samples` | `0x24000070` | 16 |
+| `agv_last_frame` | `0x24000080` | 17 |
+| `agv_last_seq` | `0x24000091` | 1 |
+| `agv_last_status` | `0x24000092` | 1 |
+| `agv_lcd_bytes` | `0x24000094` | 4 |
+| `agv_lcd_fault` | `0x24000098` | 4 |
+| `agv_lcd_max_line_ms` | `0x2400009c` | 4 |
+| `agv_lcd_ms` | `0x240000a0` | 4 |
+| `agv_lcd_pending` | `0x240000a4` | 210 |
+| `agv_lcd_ready` | `0x24000178` | 4 |
+| `agv_lcd_text` | `0x2400017c` | 210 |
+| `agv_lcd_updates` | `0x24000250` | 4 |
+| `agv_pe2_edge_ms` | `0x24000254` | 4 |
+| `agv_pe2_falls` | `0x24000258` | 4 |
+| `agv_pe2_rises` | `0x2400025c` | 4 |
+| `agv_pe3_edge_ms` | `0x24000260` | 4 |
+| `agv_pe3_falls` | `0x24000264` | 4 |
+| `agv_pe3_rises` | `0x24000268` | 4 |
+| `agv_rx_accepted` | `0x2400026c` | 4 |
+| `agv_rx_bytes` | `0x24000270` | 4 |
+| `agv_rx_crc_err` | `0x24000274` | 4 |
+| `agv_rx_format_err` | `0x24000278` | 4 |
+| `agv_rx_frames_valid` | `0x2400027c` | 4 |
+| `agv_rx_overrun` | `0x24000280` | 4 |
+| `agv_rx_rejected` | `0x24000284` | 4 |
+| `agv_tx_timeout` | `0x24000288` | 4 |
+| `agv_uart_error_flags` | `0x2400028c` | 4 |
+| `agv_uart_last_isr` | `0x24000290` | 4 |
+
+</details>
+
+以下为历史记录，旧构建地址不可混用。
+
+---
+
 # MC02 BENCH v3 · STM32H723VGTx · 2026-12-30
 
 **第 11 阶段 · 双向通过（无电机、无动力）**。沿用 v3，未重刷。换线后 5 条心跳均收到；唯一 STOP seq 0 对应 PE2 降/升各 33，RX 17 B、有效/接受/ACK TX 各 1，PE3 降/升各 256→282。LCD 写出 `RX OK STOP`，未取得成功实拍。[RAM](../../docs/evidence/v5/post1-decoded.txt) · [实收 ACK](../../docs/evidence/v5/stop.jsonl) · [验证范围](../../docs/VERIFICATION.md)。实物负例、电机反馈、车辆动作与 o5 Function Call 未测。以下为历史记录。

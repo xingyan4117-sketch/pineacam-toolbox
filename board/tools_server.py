@@ -24,8 +24,9 @@ def log(msg):
     print("%s %s" % (time.strftime("%H:%M:%S"), msg), flush=True)
 
 
-def check_owner(device):
+def check_owner(device, own_fd=None):
     # Linux deployment requires visibility into all /proc/*/fd directories.
+    own = "/proc/%d/fd/%d" % (os.getpid(), own_fd) if own_fd is not None else None
     for pid in os.listdir("/proc"):
         if not pid.isdigit():
             continue
@@ -36,7 +37,8 @@ def check_owner(device):
             continue
         for entry in entries:
             try:
-                if os.readlink(folder + "/" + entry) == device:
+                path = folder + "/" + entry
+                if path != own and os.readlink(path) == device:
                     raise OSError("%s in use by PID %s" % (device, pid))
             except FileNotFoundError:
                 continue
@@ -57,15 +59,20 @@ class PosixPort:
             t.tcsetattr(fd, t.TCSANOW, attrs)
             # Discard pre-open diagnostics before the first request, never after TX.
             t.tcflush(fd, t.TCIFLUSH)
+            self.device = device
             self.fd = fd
         except Exception:
             os.close(fd)
             raise
 
     def write(self, data):
+        # A privileged launcher can reopen the device despite TIOCEXCL.
+        check_owner(self.device, self.fd)
         return os.write(self.fd, data)
 
     def read(self, size, timeout):
+        if timeout == 0:  # Status polling must not drain a new owner's bytes.
+            check_owner(self.device, self.fd)
         if not select.select([self.fd], [], [], timeout / 1000)[0]:
             return b""
         data = os.read(self.fd, size)
@@ -75,9 +82,6 @@ class PosixPort:
 
     def close(self):
         os.close(self.fd)
-
-
-STOP_PERMIT = "/run/pineacam-stop-once"
 
 
 class AgvLink:
@@ -148,14 +152,6 @@ class AgvLink:
             raise ValueError("请求体必须且只能包含 action")
         action = body["action"]
         frame = agv_protocol.frame_for_action(action, self.seq)
-        if self.backend == "posix-termios":
-            if action != "stop":
-                raise PermissionError("Bench: only stop is allowed")
-            # Atomically consume the operator's single-use permit even on open/write failure.
-            try:
-                os.rmdir(STOP_PERMIT)
-            except OSError as exc:
-                raise PermissionError("Bench locked: no single-use stop permit") from exc
         wire, frame_hex = frame.encode()
         self.seq = agv_protocol.next_seq(self.seq)
         event = dict(self.evidence(), ts=time.time(), action=action, seq=frame.seq, type=frame.type,
@@ -335,12 +331,15 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields) if raw else {}
         except ValueError:
             return self._error(400, "无效 JSON、字段重复或长度无效")
+        if path == "/agv/release":
+            if body != {}:
+                return self._error(400, "释放串口只接受空对象")
+            self.server.agv.close()
+            return self._send(200, self.server.agv.status())
         if path == "/agv/command":
             link = self.server.agv
             try:
                 result = link.command(body)
-            except PermissionError as exc:
-                return self._error(403, str(exc))
             except ValueError as exc:
                 return self._error(400, str(exc))
             log("%s %s #%d %s" % (path, result["action"], result["seq"], result["error"] or link.backend))
